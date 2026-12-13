@@ -1,298 +1,228 @@
 # Utilitários e regras de negócio
 
-A pasta [`utils/`](https://github.com/ohthias/roboStage/tree/main/utils) reúne funções e regras de negócio compartilhadas entre páginas, componentes, hooks e rotas da aplicação.
+Desde a v2026.10, a antiga pasta `utils/` não existe mais. As regras de negócio ficam na funcionalidade a que pertencem, em `features/<funcionalidade>/lib/`, e o que não tem regra de nenhuma funcionalidade fica em [`lib/`](https://github.com/ohthias/roboStage/tree/main/lib).
 
-A organização por domínio reduz a duplicação de lógica, centraliza cálculos e mantém as regras da plataforma separadas da camada visual.
+A organização mantém os cálculos e as regras separados da camada visual, para que páginas, Server Actions e testes usem a mesma fonte.
 
 ## 1. Visão geral dos módulos
 
-| Diretório ou arquivo | Responsabilidade |
-| --- | --- |
-| `utils/competitions/` | Configuração, navegação e regras das competições. |
-| `utils/competitions/fll/` | Fluxos e dados específicos da FIRST LEGO League. |
-| `utils/competitions/obr/` | Pontuação e cronômetro do round da OBR Resgate. |
-| `utils/data/` | Leitura dos dados estáticos das temporadas (servidor e navegador). |
-| `utils/EmpathyMap/` | Análise heurística e exportação do mapa de empatia. |
-| `utils/heatmap/` | Gerenciamento de pontos, intensidade, estatísticas e exportação de mapas de calor. |
-| `utils/institutional/` | Notícias, documentos legais, comunidade e releases. |
-| `utils/labtest/` | Catálogo, modos de teste e estatísticas. |
-| `utils/quickbrick/` | Pontuação de missões, caderno do robô, cliente do R2, ArenaBuilder e StageMap. |
-| `utils/thinklab/` | Bibliotecas, modelos, renderização e exportação dos quadros do ThinkLab. |
-| `utils/stagebook/` | Escopo, permissões, validação, ordenação e ações do Stagebook. |
-| `utils/audio.ts` | Reprodução de sons utilizados pelos cronômetros. |
-| `utils/scores.ts` | Cálculos compartilhados de pontuação. |
-| `utils/format-bytes.ts` | Formata tamanhos de arquivo em pt-BR. |
+| Diretório ou arquivo | Responsabilidade | Antes da v2026.10 |
+| --- | --- | --- |
+| `lib/` | Transversal: dados estáticos, `asset()`, R2, áudio, formatação, `ActionResult` e hooks genéricos. | `utils/data/`, `utils/audio.ts`, `utils/format-bytes.ts`, `utils/quickbrick/r2.ts` |
+| `features/leagues/shared/lib/` | Catálogo, navegação, rotas, guardas e documentos das competições. | `utils/competitions/` |
+| `features/leagues/fll/`, `ftc/`, `obr/` | Regras e dados de cada liga. | `utils/competitions/fll/`, `utils/competitions/obr/` |
+| `features/scoring/lib/` | Pontuação da FLL. | `utils/scores.ts`, `utils/quickbrick/scoring.ts` |
+| `features/labtest/lib/`, `features/labtest/anatix/lib/` | Catálogo, modos, estatísticas, pontuação das execuções e telemetria. | `utils/labtest/` |
+| `features/stagebook/lib/` | Escopo, permissões, validação, ordenação, Diário, Legado, treinos, transferência. | `utils/stagebook/` |
+| `features/quickbrick/<ferramenta>/lib/` | Lógica de cada ferramenta do QuickBrick. | `utils/quickbrick/`, `utils/heatmap/` |
+| `features/quickscout/lib/` | QuickScout: validação, normalização, cálculos e cliente da FIRST. | — |
+| `features/quickdoc/lib/` | Modelos e exportação em PDF do QuickDoc. | — |
+| `features/thinklab/lib/` | Bibliotecas, modelos, renderização e exportação dos quadros. | `utils/thinklab/` |
+| `features/empathy-map/lib/` | Análise e exportação do mapa de empatia. | `utils/EmpathyMap/` |
+| `features/institutional/lib/` | Notícias, documentos legais, comunidade, releases, licenças e changelog. | `utils/institutional/` |
+| `components/stage/` | Stage UI, incluindo o modo leve (`core/Perf.tsx`, `core/perf-script.ts`). | — |
 
-## 2. Competições
-
-O diretório [`utils/competitions/`](https://github.com/ohthias/roboStage/tree/main/utils/competitions) centraliza configurações utilizadas na navegação e na composição das páginas de cada competição.
-
-### Arquivos principais
+## 2. Transversal (`lib/`)
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| [`competicoes.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/competicoes.ts) | Define o catálogo de competições suportadas. |
-| [`competicoes-map.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/competicoes-map.ts) | Associa competições aos componentes correspondentes. |
-| [`navigation.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/navigation.ts) | Define grupos e itens de navegação. |
-| [`hero.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/hero.ts) | Centraliza a configuração visual das páginas de competição. |
-| [`routes.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/routes.ts) | Lista única das rotas públicas: `COMPETITION_PAGES`, `isPublicPath()`, `publicSitemapPaths()`. Veja [Arquitetura das rotas](../rotas.md#lista-única-de-rotas-públicas). |
-| [`docs.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/docs.ts) | Carrega e agrupa os documentos de cada competição (`/{competicao}/docs`). |
-| [`bastidores.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/bastidores.ts) | Catálogo de materiais da página Bastidores da OBR (livros, vídeos, cursos e sites). |
-| [`site.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/site.ts) | URL base do site (`SITE_URL`), usada no sitemap. |
-
-Essa camada permite que a rota dinâmica `/{competicao}` selecione o conteúdo adequado sem distribuir condicionais específicas de cada competição pela interface.
-
-## 3. Ferramentas da FIRST LEGO League
-
-O diretório [`utils/competitions/fll/`](https://github.com/ohthias/roboStage/tree/main/utils/competitions/fll) concentra regras e funções reutilizáveis pelas ferramentas relacionadas à FIRST LEGO League (FLL).
-
-### 3.1. Confere AI
-
-Diretório: [`confere-ai/`](https://github.com/ohthias/roboStage/tree/main/utils/competitions/fll/confere-ai)
-
-O módulo gerencia os dados dos checklists, incluindo a criação do estado inicial, a combinação de itens padrão e personalizados, o cálculo do progresso e a persistência no navegador.
-
-**Funções principais:**
-
-- `createDefaultConfereAIState`
-- `mergeChecklistItems`
-- `calculateProgress`
-- `findNextPendingItem`
-- `getChecklistsForMode`
-- `getConfereAIState`
-- `setConfereAIState`
-- `resetConfereAIState`
-
-### 3.2. Guia de missões
-
-Diretório: [`mission-guide/`](https://github.com/ohthias/roboStage/tree/main/utils/competitions/fll/mission-guide)
-
-Fornece tipos, normalização de dados e funções auxiliares para preparar as informações das missões para apresentação no guia.
-
-### 3.3. Partiu Mesa
-
-Diretório: [`partiu-mesa/`](https://github.com/ohthias/roboStage/tree/main/utils/competitions/fll/partiu-mesa)
-
-Reúne funções para o planejamento de mesa, incluindo:
-
-- cálculos e normalização de dados;
-- armazenamento local;
-- geração de documentos Markdown;
-- exportação em PDF;
-- sincronização do relógio com a interface por meio do hook `useClockTick`.
-
-A centralização dessas operações permite reutilizar a lógica de planejamento sem concentrar todas as responsabilidades nos componentes visuais.
-
-## 4. Empathy Map
-
-Diretório: [`utils/EmpathyMap/`](https://github.com/ohthias/roboStage/tree/main/utils/EmpathyMap)
-
-O módulo reúne funções para analisar e exportar os dados do mapa de empatia.
-
-| Função | Responsabilidade |
-| --- | --- |
-| `generateHeuristicAnalysis` | Agrupa e interpreta notas relacionadas a pensamentos, sentimentos, falas e ações. |
-| `exportMapToMarkdown` | Gera uma representação legível em Markdown. |
-| `exportMapToCSV` | Converte os dados para um formato tabular CSV. |
-| `downloadFile` | Inicia o download de um arquivo no navegador. |
-
-A separação entre análise, exportação e interface permite reutilizar as operações em diferentes contextos da aplicação.
-
-## 5. Heatmap
-
-Diretório: [`utils/heatmap/`](https://github.com/ohthias/roboStage/tree/main/utils/heatmap)
-
-O módulo fornece funções para renderização, análise espacial e exportação de mapas de calor.
-
-### Funções principais
-
-| Função | Responsabilidade |
-| --- | --- |
-| `renderHeatmap` | Desenha a intensidade dos pontos no mapa. |
-| `renderTable` | Renderiza a representação da mesa. |
-| `computeStats` | Calcula estatísticas dos dados. |
-| `getLocalIntensity` | Consulta a intensidade próxima a uma posição. |
-| `findNearestPoint` | Localiza o ponto mais próximo. |
-| `getMissions` | Carrega as zonas de missão de uma temporada. |
-| `exportCanvasPNG` | Exporta o conteúdo do canvas como PNG. |
-| `getCanvasDataURL` | Obtém uma representação do canvas em formato Data URL. |
-
-O hook [`useHeatmap`](https://github.com/ohthias/roboStage/blob/main/hooks/useHeatmap.ts) utiliza essa camada para gerenciar o estado e as interações da ferramenta.
-
-Consulte também a documentação de [contextos React e hooks](DEVELOPMENT.md#4-hook-do-mapa-de-calor).
-
-## 6. Pontuação e missões
-
-### 6.1. Cálculos compartilhados
-
-Arquivo: [`utils/scores.ts`](https://github.com/ohthias/roboStage/blob/main/utils/scores.ts)
-
-Implementa cálculos gerais de pontuação, detalhamento por missão e soma do resultado final.
-
-### 6.2. Pontuação do QuickBrick
-
-Arquivo: [`utils/quickbrick/scoring.ts`](https://github.com/ohthias/roboStage/blob/main/utils/quickbrick/scoring.ts)
-
-O módulo converte os dados JSON brutos de uma temporada em um modelo consistente para a tabela de missões.
-
-O processamento contempla as seguintes etapas:
-
-1. Interpretação dos tipos `switch` e `range`.
-2. Normalização de missões e sub-missões.
-3. Avaliação de pré-requisitos.
-4. Cálculo dos pontos obtidos e da pontuação máxima.
-5. Atualização de uma missão sem modificar o objeto original.
-
-Essa estrutura permite trabalhar com missões que utilizam valores booleanos, opções, contadores, dependências e missões personalizadas.
-
-## 7. LabTest
-
-Diretório: [`utils/labtest/`](https://github.com/ohthias/roboStage/tree/main/utils/labtest)
-
-Os módulos fornecem configurações, dados e cálculos utilizados pelas funcionalidades do LabTest.
-
-| Arquivo | Responsabilidade |
-| --- | --- |
-| `catalog.ts` | Define o catálogo e os campos dos testes e identifica a variante de run (FLL, Future Edition, OBR). |
-| `fll.ts` | Reúne regras e dados relacionados à FLL. |
-| `future-edition.ts` | Partidas da Future Edition registradas como eventos com carimbo de tempo. O placar é recalculado reproduzindo os eventos. |
-| `obr.ts` | Rodada da OBR Resgate: usa a pontuação de `utils/competitions/obr/scoring.ts` e guarda tentativas de perigos, falhas e a linha do tempo da sala. |
-| `kit-ia.ts`, `obr-presets.ts` | Testes prontos do CalibraBot (kit LEGO CS & AI e OBR Resgate). |
-| `calc.ts` | Campos calculados dos presets: calculados ao vivo no formulário e de novo no servidor. |
-| `chart-data.ts` | Funções puras para montar e formatar os dados dos gráficos. |
-| `mission-images.ts` | Gerado por `npm run data:mission-images`. **Não edite à mão.** |
-| `modes.tsx` | Define as configurações dos modos de teste. |
-| `stats.ts` | Calcula métricas e estatísticas das execuções. |
-| `anatix/` | Telemetria: `protocol.ts` (decodifica o protocolo Anatix v1), `store.ts` (acumula os frames) e `analysis.ts` (séries, mapas e estados). |
-
-A função `computeFieldStats` considera o tipo de campo para produzir métricas apropriadas:
-
-- **Booleanos:** métricas relacionadas a valores verdadeiro/falso.
-- **Numéricos:** estatísticas de valores e resultados.
-- **Duração:** métricas específicas para tempos registrados.
-
-O módulo complementa os hooks documentados em [Contextos React e hooks](DEVELOPMENT.md#2-hooks-de-dados-e-testes).
-
-## 8. Stagebook: escopo, permissões e validação
-
-Diretório: [`utils/stagebook/`](https://github.com/ohthias/roboStage/tree/main/utils/stagebook)
-
-O Stagebook utiliza regras compartilhadas para gerenciar o espaço pessoal e os espaços de equipe. Essa camada concentra verificações de escopo, permissões e integridade dos dados.
-
-### 8.1. Resolução de escopo
-
-Arquivo: [`scope.ts`](https://github.com/ohthias/roboStage/blob/main/utils/stagebook/scope.ts)
-
-Resolve informações relacionadas ao usuário autenticado, ao espaço atual e ao papel do membro.
-
-Os papéis documentados são:
-
-- `owner`
-- `mentor`
-- `competidor`
-- `colaborador`
-
-### 8.2. Controle de permissões
-
-Arquivo: [`permissions.ts`](https://github.com/ohthias/roboStage/blob/main/utils/stagebook/permissions.ts)
-
-| Função | Responsabilidade |
-| --- | --- |
-| `scopeWhere` | Vincula consultas ao usuário ou à equipe correspondente. |
-| `requireRole` | Restringe ações conforme o papel exigido. |
-| `assertSameScope` | Impede relacionar recursos pertencentes a espaços diferentes. |
-
-**Regra de segurança:** não confie exclusivamente no identificador de um recurso recebido do cliente. As operações no servidor devem validar a autenticação, o escopo e as permissões aplicáveis antes de consultar ou modificar dados.
-
-### 8.3. Validação e ordenação
-
-| Arquivo ou módulo | Responsabilidade |
-| --- | --- |
-| `validation.ts` | Limpa e valida textos, UUIDs e datas; utiliza `ValidationError` para entradas inválidas. |
-| `position.ts` | Calcula posições para inserir itens sem exigir a reordenação completa. |
-| `actions/teams.ts` | Implementa operações de criação, listagem e troca de equipe. |
-| `actions/notifications.ts` | Implementa operações de criação, listagem e marcação de notificações. |
+| `data/static-data.ts` | **Servidor** (`server-only`). Importa os JSON de `data/` (`MISSIONS_CATALOG`, `FUTURE_EDITION_DATA`, `TOOLS_ABOUT`). Como são importados, entram no bundle do servidor no build, sem ler o disco a cada requisição. |
+| `data/missions-client.ts` | **Navegador**. Ponto único para componentes cliente carregarem missões: `loadMissionCatalog()`, `loadSeasonMissions(season)`, `loadMissionSource()`. Usa `/api/data/missions/*` e imports sob demanda. |
+| `assets.ts` | `asset("/images/...")`, tipado pelo manifesto `assets-manifest.ts` (gerado por `npm run data:assets`): um caminho que não existe em `public/` não compila. Também `PUBLIC_DIRS`, `missionThumb(season, id)` e `stagebookCover(id)`. |
+| `r2.ts` | Cliente mínimo do Cloudflare R2 (`aws4fetch`). Assina URLs para upload direto e confere o objeto com `HEAD`. Só no servidor. |
+| `audio.ts` | `playSound(type)`, `setSoundVolume(volume)` e `unlockAudio()`. Tipos: `start`, `warning`, `end`, `tick`, `go`, `cycle`, `fail`, `goal`. |
+| `format.ts` | `formatBytes(bytes)`: B, KB, MB e GB (base 1024), no padrão pt-BR. |
 | `action-result.ts` | `ActionResult<T>`, `runAction()` e `unwrapAction()`: erros esperados viram `{ ok: false, error }` com mensagem em português (veja [Tipagem](../tipagem.md#entrada-não-confiável)). |
-| `actions/tags.ts`, `actions/milestones.ts`, `actions/preferences.ts`, `actions/account.ts`, `actions/team-resources.ts` | Server Actions compartilhadas entre as ferramentas. |
-| `team-queries.ts` | Leituras da página da equipe. Recebem um `teamId` **já validado** por `requireStagebookAccess`. |
-| `league-features.ts` | O que cada liga libera no Dashboard (veja [Competições](../competicoes.md#recursos-por-liga-no-dashboard)). |
-| `persona.ts` | Tipos de conta e a regra de quem pode criar equipe (`personaCanCreateTeam`). |
-| `user-leagues.ts` | Ligas que o usuário acompanha, ordenadas por código. |
-| `usage.ts` | Consumo do usuário: quantos itens tem e quanto espaço ocupam. |
-| `preferences-core.ts` | Leituras de preferências usadas pelo servidor, fora de arquivos `"use server"`. |
+| `hooks/` | `useIsMobile`, `useUndoable`, `useUndoShortcuts`, `useChangeNotifier` (veja [Contextos e hooks](hooks.md#2-hooks-genéricos-libhooks)). |
 
-A centralização dessas regras favorece a consistência entre as operações e reduz a duplicação de verificações.
+> [!IMPORTANT]
+> Componentes cliente não devem importar os JSON das temporadas diretamente. Isso colocaria todas as temporadas no JavaScript da página. Use `loadSeasonMissions()`, que baixa só a temporada necessária.
 
-## 9. Conteúdo institucional
+## 3. Competições
 
-Diretório: [`utils/institutional/`](https://github.com/ohthias/roboStage/tree/main/utils/institutional)
-
-Os módulos abstraem o carregamento de informações institucionais, permitindo que diferentes páginas reutilizem as mesmas fontes de dados.
+Diretório: [`features/leagues/shared/lib/`](https://github.com/ohthias/roboStage/tree/main/features/leagues/shared/lib)
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `news.ts` | Lista notícias e busca uma notícia pelo `slug`. |
-| `legal.ts` | Lista documentos legais e carrega documentos específicos. |
-| `github.ts` | Consulta releases do GitHub. |
-| `community.ts` | Disponibiliza os canais da comunidade. |
+| `competicoes.ts` | Catálogo das competições suportadas (`fll`, `ftc`, `obr`). |
+| `competicoes-map.ts` | Associa cada competição à sua home (`FLLHome`, `FTCHome`, `OBRHome`). |
+| `routes.ts` | **Lista única das rotas**: `COMPETITION_ROUTES`, `isCompetitionKey()`, `isCompetitionRouteAllowed()`, `isKnownCompetitionPath()`, `publicSitemapPaths()`, `requiresAuth()`. Sem dependências de servidor nem de React, porque o proxy roda no edge. Veja [Arquitetura das rotas](../rotas.md#lista-única-de-rotas). |
+| `route-guard.tsx` | `competitionRouteLayout(padrão)` e `leagueOnlyLayout(liga)`: layouts de servidor que respondem 404 quando a página não existe para a liga. |
+| `navigation.ts` | `NAVIGATION`, `NAVIGATION_MAIN_LINKS` e `NAVIGATION_MAIN_MENUS`. |
+| `nav-model.ts` | `buildNavModel(competicao)`: transforma a navegação numa lista de `link` e `group` que o desktop e o celular percorrem igual. Também `competitionOptions()`, `isActivePath()` e `isGroupActive()`. |
+| `hero.ts` | `HERO_CONFIG`, a configuração visual das homes das ligas. |
+| `league-branding.ts` | Cores e marcas das ligas. |
+| `docs.ts` | Carrega e agrupa os documentos de cada liga (`readRawDocs(liga)`) e `isCompeticao()`. |
+| `site.ts` | URL base do site (`SITE_URL`), usada no sitemap. |
 
-As páginas institucionais e o sitemap reutilizam essas funções para manter uma única fonte de verdade para o conteúdo correspondente.
+## 4. FLL
 
-## 10. Áudio
+| Diretório | Responsabilidade |
+| --- | --- |
+| `features/leagues/fll/confere-ai/` | Checklists do Confia, mas confira!: `createDefaultConfereAIState`, `mergeChecklistItems`, `calculateProgress`, `findNextPendingItem`, `getChecklistsForMode`, `getConfereAIState`, `setConfereAIState`, `resetConfereAIState` e `isConfereAICompetition`. O hook `useConfereAI` junta tudo. |
+| `features/leagues/fll/mission-guide/lib/` | Tipos, normalização e funções auxiliares do Guia de Missões. |
+| `features/leagues/fll/partiu-mesa/lib/` | Partiu Mesa: cálculos, normalização, armazenamento local, Markdown e PDF. O relógio usa o hook `useClockTick`. |
+| `features/leagues/fll/guides/` | Guias de iniciantes (Challenge e Explore). |
 
-Arquivo: [`utils/audio.ts`](https://github.com/ohthias/roboStage/blob/main/utils/audio.ts)
+### 4.1. Pontuação
 
-A função `playSound(type)` centraliza a reprodução dos sons utilizados pelos cronômetros.
-
-Os tipos documentados são:
-
-- `start`
-- `warning`
-- `end`
-- `tick`
-
-Com essa abstração, os cronômetros podem solicitar a reprodução de um som sem precisar conhecer os caminhos dos arquivos de áudio.
-
-## 11. OBR
-
-Diretório: [`utils/competitions/obr/`](https://github.com/ohthias/roboStage/tree/main/utils/competitions/obr)
+Diretório: [`features/scoring/lib/`](https://github.com/ohthias/roboStage/tree/main/features/scoring/lib)
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| [`scoring.ts`](https://github.com/ohthias/roboStage/blob/main/utils/competitions/obr/scoring.ts) | Regras de pontuação do Resgate: `HAZARD_DEFS`, `checkpointRate()`, multiplicadores de vítimas e `breakdown(round)`, que devolve base, multiplicador, total e tempo de desempate. |
-| `types.ts` | `Round`, `Hazards` e `Checkpoint`. |
-| `roundTimer.ts` | Estado do cronômetro do round: 2 min de calibração, 5 min de round e −1 min por desistência de checkpoint. |
-| `scoring.test.ts` | Testes da pontuação. |
+| `scores.ts` | Cálculos gerais de pontuação, detalhamento por missão e soma do resultado final. |
+| `mission-scoring.ts` | Converte os JSON brutos de uma temporada num modelo consistente: tipos `switch` e `range`, missões e sub-missões, pré-requisitos, pontos obtidos e máximos, e atualização de uma missão sem modificar o original. Usado pelo pontuador e pela Tabela de missões. |
 
-O Pontuador (`components/competicoes/OBR/score/`) e o LabTest (`utils/labtest/obr.ts`) chamam **o mesmo** `breakdown()`, então os dois sempre dão o mesmo resultado. Mudanças de regra devem acontecer só em `scoring.ts`.
+## 5. FTC
+
+| Arquivo ou diretório | Responsabilidade |
+| --- | --- |
+| `features/leagues/ftc/lib/biobuzz.ts` | Números da temporada BIOBUZZ: `SEASON`, `MATCH_TIMING` (30 s de AUTO, 8 s de transição, 120 s de TeleOp), `POINTS`, `RANKING_POINTS`, `FIELD_COUNTS`, `STRATEGY_PHASES` e as funções de pontuação. |
+| `features/leagues/ftc/lib/` (`score.ts`, `arena.ts`, `matchTimer.ts`, `strategy.ts`, `storage.ts`) | Pontuador, arena, timer de partida e armazenamento local. |
+| `features/leagues/ftc/awards/` | Catálogo do Award Explorer. |
+| `features/leagues/ftc/cycle-test/lib/` | Sessões do Cycle Test, com schema Zod para importação. |
+
+### 5.1. QuickScout
+
+Diretório: [`features/quickscout/lib/`](https://github.com/ohthias/roboStage/tree/main/features/quickscout/lib) (há um `README.md` em `features/quickscout/`)
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `schemas.ts` | Zod: parâmetros do visitante (estritos) e respostas da FIRST (tolerantes). |
+| `normalize.ts` | Converte as respostas da FIRST para os tipos do QuickScout. |
+| `calculations/` | `computeOpr()` (OPR/DPR por mínimos quadrados com regularização, `ridgeLeastSquares`), `computeEventAnalytics()`, `reliabilityFor()`, `rankPartners()`, `simulateSelection()`, `simulateMatchup()` e estatísticas (`mean`, `stdev`, `median`, `slope`). |
+| `search.ts` | `searchEvents()` e `searchTeams()`. |
+| `teleop-link.ts` | Link que abre a Estratégia da Aliança com os parâmetros da partida. |
+| `server/config.ts` | Credenciais, limites (`limits()`) e modo (`dataMode()`: `live`, `fixtures` ou `disabled`). Só no servidor. |
+| `server/first-client.ts` | Cliente da FIRST FTC Events API. |
+| `server/cache.ts`, `server/sync.ts` | Cache compartilhado no banco, *lease* contra consultas duplicadas, `getEventBundle()`, `getTeamProfile()`, `requestRefresh()`. |
+| `server/rate-limit.ts` | Contagem por visitante e à FIRST (`hit()`, `visitorKey()`). |
+| `server/http.ts` | `quickscoutRoute()`: a casca dos endpoints, com limites, erros sanitizados e cabeçalhos (veja [APIs](apis.md#quickscout)). |
+| `server/fixtures.ts`, `server/geocode.ts` | Dados simulados e geocodificação dos locais. |
+
+## 6. OBR
+
+| Arquivo ou diretório | Responsabilidade |
+| --- | --- |
+| [`features/leagues/obr/score/lib/scoring.ts`](https://github.com/ohthias/roboStage/blob/main/features/leagues/obr/score/lib/scoring.ts) | Regras de pontuação do Resgate: `HAZARD_DEFS`, `checkpointRate()`, multiplicadores de vítimas e `breakdown(round)`, que devolve base, multiplicador, total e tempo de desempate. |
+| `features/leagues/obr/score/lib/types.ts` | `Round`, `Hazards` e `Checkpoint`. |
+| `features/leagues/obr/score/lib/roundTimer.ts` | Estado do cronômetro do round: 2 min de calibração, 5 min de round e −1 min por desistência de checkpoint. |
+| `features/leagues/obr/teorica/lib/` | Níveis, questões, modos Treino e Simulado e histórico da Modalidade Teórica. |
+| `features/leagues/obr/bug/` | Jornadas .BUG: `seguidor-de-linha/`, `desafios/` e `shared/` (progresso salvo no navegador). |
+
+O Pontuador (`features/leagues/obr/score/components/`) e o LabTest (`features/labtest/lib/obr.ts`) chamam **o mesmo** `breakdown()`, então os dois sempre dão o mesmo resultado. Mudanças de regra devem acontecer só em `scoring.ts`.
 
 > [!TIP]
 > `breakdown()` calcula em décimos inteiros (`13`, `11`, `15`) em vez de `1.3`, `1.1` e `1.5`, para evitar erros de ponto flutuante. Mantenha esse padrão ao adicionar multiplicadores.
 
-## 12. Dados estáticos
+## 7. LabTest
 
-Diretório: [`utils/data/`](https://github.com/ohthias/roboStage/tree/main/utils/data)
-
-| Arquivo | Onde roda | Responsabilidade |
-| --- | --- | --- |
-| [`static-data.ts`](https://github.com/ohthias/roboStage/blob/main/utils/data/static-data.ts) | Servidor | Importa os JSON de `public/data/` (`MISSIONS_CATALOG`, `FUTURE_EDITION_DATA`, `TOOLS_ABOUT`). Como são importados, entram no bundle do servidor no build, sem ler o disco a cada requisição. |
-| [`missions-client.ts`](https://github.com/ohthias/roboStage/blob/main/utils/data/missions-client.ts) | Navegador | Ponto único para componentes cliente carregarem missões: `loadMissionCatalog()`, `loadSeasonMissions(season)`, `loadMissionSource()`. Usa as rotas `/api/data/missions/*`. |
-
-> [!IMPORTANT]
-> Componentes cliente não devem importar `missions.json` diretamente. Isso colocaria todas as temporadas no JavaScript da página. Use `loadSeasonMissions()`, que baixa só a temporada necessária.
-
-## 13. QuickBrick: caderno, ArenaBuilder e StageMap
-
-### Caderno do robô
+Diretório: [`features/labtest/lib/`](https://github.com/ohthias/roboStage/tree/main/features/labtest/lib)
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| [`notebook.ts`](https://github.com/ohthias/roboStage/blob/main/utils/quickbrick/notebook.ts) | Tipos e limites compartilhados por cliente e servidor: `NOTEBOOK_MAX_PHOTOS`, `PHOTO_MAX_BYTES`, `STUDIO_MAX_BYTES`, `PHOTO_TYPES`, `DIAGRAM_KINDS`. |
-| [`r2.ts`](https://github.com/ohthias/roboStage/blob/main/utils/quickbrick/r2.ts) | Cliente mínimo do Cloudflare R2 (`aws4fetch`). Assina URLs para upload direto e confere o objeto com `HEAD`. Só no servidor (`server-only`). |
+| `catalog.ts` | Catálogo e campos dos testes e variante de run (FLL, Future Edition, OBR). |
+| `fll.ts` | Regras e dados da FLL. |
+| `fll-run-score.ts` | `computeFllRunBreakdown()` e `fllPrecisionPoints()`: missões, inspeção de equipamentos (`EL`) e discos de precisão (`PT`) do Round 2:30 e da Run completa. |
+| `fll-analysis.ts` | Análise missão a missão: `missionMaxPoints()`, `missionsForTest()`, `fllEntryScore()`. |
+| `execution-score.ts` | `scoreEntries()`: pontuação das execuções para os gráficos e os treinos. |
+| `future-edition.ts` | Partidas da Future Edition registradas como eventos com carimbo de tempo. O placar é recalculado reproduzindo os eventos. |
+| `obr.ts` | Rodada da OBR Resgate: usa `breakdown()` e guarda tentativas de perigos, falhas e a linha do tempo da sala. |
+| `kit-ia.ts`, `obr-presets.ts` | Testes prontos do CalibraBot (kit LEGO CS & AI e OBR Resgate). |
+| `calc.ts` | Campos calculados dos presets: calculados ao vivo no formulário e de novo no servidor. |
+| `chart-data.ts`, `view-dashboard.ts` | Dados dos gráficos e dos blocos do Meu painel. |
+| `list-filters.ts` | Filtros e ordenação da lista na URL: `parseListFilters()`, `applyListFilters()`, `listHref()`. |
+| `mission-images.ts` | Gerado por `npm run data:mission-images`. **Não edite à mão.** |
+| `modes.tsx` | Configurações dos modos de teste. |
+| `stats.ts` | Métricas e estatísticas das execuções (`computeFieldStats`, que trata booleanos, números e durações de forma diferente). |
 
-### ArenaBuilder (OBR Prática)
+### 7.1. Anatix
 
-Diretório: [`utils/quickbrick/ArenaBuilder/`](https://github.com/ohthias/roboStage/tree/main/utils/quickbrick/ArenaBuilder)
+Diretório: `features/labtest/anatix/lib/`
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `protocol.ts` | Decodifica o protocolo Anatix v1 (o mesmo no Arduino e no Pybricks). |
+| `pybricks.ts` | Comunicação com hubs LEGO (Bluetooth e USB), início e parada do programa. |
+| `store.ts` | Acumula os frames. |
+| `analysis.ts` | Séries, mapas e estados (`ANX_STATE`, `ANX_EVENT`). |
+| `dashboard.ts` | Blocos e layout do painel do laboratório (exportação e importação em `.json`). |
+
+## 8. Stagebook: escopo, permissões e validação
+
+Diretório: [`features/stagebook/lib/`](https://github.com/ohthias/roboStage/tree/main/features/stagebook/lib)
+
+### 8.1. Escopo e permissões
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `scope.ts` | `requireAuthenticatedUser()`, `resolveStagebookScope()`, `requireStagebookAccess()`, `requireTeamAccess()`, `scopeOwnership()`, `scopeKey()` e o cookie `stagebook_team_id`. |
+| `permissions.ts` | `scopeWhere()`, `creatorScopeWhere()`, `isOwnedByScope()`, `requireRole()`, `assertSameScope()`, `requireCapability()` e `requireTeamScope()`. |
+| `team-permissions.ts` | Matriz única de capacidades por cargo (`roleCan()`, `isStaffRole()`, `isTeamRole()`). |
+| `clerk-roles.ts`, `clerk-org-roles.ts` | `mapClerkOrgRole()` e `reconcileClerkOrgRole()`: cargo do RoboStage a partir do Clerk. |
+| `team-membership-sync.ts` | `syncClerkMembershipsFor()`: memberships aceitas aparecem mesmo sem o webhook. |
+| `persona.ts`, `persona-lock.ts` | Tipos de conta, `personaCanCreateTeam()` e a trava de 48 horas para trocar o tipo. |
+
+**Regra de segurança:** não confie no identificador de um recurso recebido do cliente. As operações no servidor validam autenticação, escopo e permissão antes de consultar ou modificar dados.
+
+### 8.2. Dados do espaço
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `validation.ts` | Limpa e valida textos, UUIDs e datas; usa `ValidationError` para entradas inválidas. |
+| `position.ts` | Calcula posições para inserir itens sem reordenar a lista inteira. |
+| `labels-core.ts`, `label-colors.ts` | Tags e metas universais. O adaptador de etiquetas tem o método opcional `canWrite`, usado pelo Diário. |
+| `journal-queries.ts` | Leituras do Diário: `listJournalEntries()`, `getJournalEntry()`, `listJournalTemplates()`, `findMyJournalEntryOn()`. |
+| `legacy-core.ts` | Legado: `getTeamLegacy()`, `legacyStats()`, `legacySuggestions()` (o que o **Sincronizar** sugere). |
+| `transfer-core.ts` | `listTransferCandidates()` e `transferToTeam()`: muda o dono dos itens, com pastas, subpáginas, tags e blocos sincronizados. |
+| `training-core.ts`, `training-queries.ts` | Sessões de treino, escala e encerramento automático depois de 6 horas (`SESSION_IDLE_AUTO_END_MS`). |
+| `team-activity.ts`, `team-activity-verbs.ts` | Feed de atividade da equipe. |
+| `notify-internal.ts` | `notifyUsers()`: notifica membros de dentro de actions já validadas. |
+| `page-links.ts` | Menções, backlinks, blocos sincronizados usados e decisões de uma página. |
+| `document-history.ts` | Histórico de versões (as 5 mais recentes). |
+| `pins-core.ts` | Fixados da barra lateral. |
+| `team-queries.ts` | Leituras da página da equipe. Recebem um `teamId` **já validado** por `requireStagebookAccess`. |
+| `league-features.ts` | O que cada liga libera no Dashboard (veja [Competições](../competicoes.md#recursos-por-liga-no-dashboard)). |
+| `user-leagues.ts` | Ligas que o usuário acompanha, ordenadas por código. |
+| `usage.ts` | Consumo do usuário: quantos itens tem e quanto espaço ocupam. |
+| `preferences-core.ts` | Leituras de preferências usadas pelo servidor, fora de arquivos `"use server"`. |
+
+### 8.3. Server Actions compartilhadas
+
+Diretório: `features/stagebook/actions/`
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `teams.ts` | Criação, listagem e troca de equipe. |
+| `notifications.ts` | Criação, listagem e marcação de notificações. |
+| `tags.ts`, `milestones.ts` | Tags e metas (critérios, conclusão e reabertura). |
+| `journal.ts`, `legacy.ts`, `transfer.ts` | Diário, Legado e transferência. |
+| `training.ts`, `roster.ts` | Sessões de treino e escala de funções. |
+| `pins.ts`, `preferences.ts`, `account.ts`, `team-resources.ts` | Fixados, preferências, conta e recursos da equipe. |
+
+## 9. QuickBrick Studio
+
+### 9.1. Caderno do robô
+
+`features/quickbrick/notebook/lib/notebook.ts` guarda os tipos e limites compartilhados por cliente e servidor: `NOTEBOOK_MAX_PHOTOS`, `PHOTO_MAX_BYTES`, `STUDIO_MAX_BYTES`, `PHOTO_TYPES`, `DIAGRAM_KINDS`. Os arquivos vão para o R2 por `lib/r2.ts`.
+
+### 9.2. Mapa de calor
+
+Diretório: `features/quickbrick/heatmap/lib/`
+
+| Função | Responsabilidade |
+| --- | --- |
+| `renderHeatmap`, `renderTable`, `renderMissions` | Desenham a intensidade dos pontos, o tapete e as zonas das missões. |
+| `computeStats` | Estatísticas dos dados. |
+| `getLocalIntensity`, `findNearestPoint` | Consultas por posição. |
+| `getMissions`, `loadMatMissions`, `missionHeat` | Zonas de missão da temporada e do Sharks Simulator. |
+| `exportCanvasPNG`, `getCanvasDataURL` | Exportação do canvas. |
+
+O hook `useHeatmap` (`features/quickbrick/heatmap/hooks/`) usa essa camada (veja [Contextos e hooks](hooks.md#6-quickbrick-studio)).
+
+### 9.3. Criador de Arenas (OBR Prática)
+
+Diretório: [`features/quickbrick/arena-builder/lib/`](https://github.com/ohthias/roboStage/tree/main/features/quickbrick/arena-builder/lib)
 
 | Arquivo | Responsabilidade |
 | --- | --- |
@@ -300,21 +230,41 @@ Diretório: [`utils/quickbrick/ArenaBuilder/`](https://github.com/ohthias/roboSt
 | `tiles.ts` | Ladrilhos de 30 cm, formatos, perigos e conexões. |
 | `rescue.ts` | Geometria da sala de resgate: paredes, porta, cantos, vítimas. |
 | `project.ts` | Colisões entre tablados e com a sala, posição livre para a sala e `sanitizeProject()` para dados vindos do cliente. |
-| `analysis.ts` | `analyzePath()` e `analyzeRescue()`: conferências do percurso (tablados sobrepostos, elementos obrigatórios) e linhas de pontuação. |
+| `analysis.ts` | `analyzePath()` e `analyzeRescue()`: conferências do percurso e linhas de pontuação. A verificação clicável aponta o problema no mapa. |
 | `export.ts` | Exporta a arena em SVG e PNG, sem as camadas de interação. |
 
-### StageMap (OBR Artística)
+### 9.4. Criador de cenas e Design de palcos (OBR Artística)
 
-Diretório: [`utils/quickbrick/StageMap/`](https://github.com/ohthias/roboStage/tree/main/utils/quickbrick/StageMap)
+| Diretório | Responsabilidade |
+| --- | --- |
+| `features/quickbrick/stage-map/lib/` | Criador de cenas: `model.ts` e `show-types.ts` (apresentação), `choreo.ts`, `interp.ts` e `kinematics.ts` (keyframes e movimento), `clock.ts` e `audio.ts` (timeline com a música), `collision.ts`, `rules.ts` e `evaluate.ts` (colisões e regras da Artística 2026), `stage.ts` (medidas do manual), `migrate.ts` (apresentações antigas) e `exports.ts`. |
+| `features/quickbrick/stage-design/` | Design de palcos em 2D e 3D. |
+
+### 9.5. Outras ferramentas
+
+| Diretório | Responsabilidade |
+| --- | --- |
+| `features/quickbrick/gear-simulator/` | Perfil evolvente, montagem, simulação cinemática (React Three Fiber) e exportação STL. |
+| `features/quickbrick/reflectlab/` | Web Serial, calibração, detecção de superfícies e gerador de firmware Arduino. |
+| `features/quickbrick/alliance-strategy/` | Prancheta tática, conflitos na reprodução e conversão dos planos do antigo Strategy Builder (`lib/storage.ts`, com Zod). |
+| `features/quickbrick/gamepad/` | Gamepad API, perfis por piloto (Zod) e diagnóstico. |
+| `features/quickbrick/debug-deck/` | Leitura de logcat, CSV e JSON, regras de diagnóstico, telemetria e relatório com revisão de privacidade. |
+| `features/quickbrick/shared/` | Biblioteca local (`LocalLibrary`, `ShortcutsDialog`, `StatusBar`) e `ferramentasPorCompeticao` (`lib/ferramentas.data.tsx`). |
+
+## 10. QuickDoc
+
+Diretório: `features/quickdoc/lib/`
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `types.ts` | Pontos em cm (origem no canto superior esquerdo do palco; a borda de baixo é a plateia), marcações de chão, desenhos e atores. |
-| `stage.ts` | Medidas e regras tiradas do manual da OBR Robótica Artística 2026, além de cores e tamanhos padrão dos atores. |
+| `templates/` | Modelos por área (`competicao`, `comunicacao`, `engenharia`, `gestao`, `pesquisa`), universais ou por liga. |
+| `model.ts`, `values.ts`, `text.ts` | Modelo do documento e preenchimento. |
+| `pdf.ts` | `renderPdf()` e `exportPdf()` com `jspdf` e `jspdf-autotable`: A4 ou A5, retrato ou paisagem, texto selecionável. |
+| `logo.ts`, `storage.ts`, `search.ts` | Logotipo da equipe, armazenamento local e busca de modelos. |
 
-## 14. ThinkLab
+## 11. ThinkLab
 
-Diretório: [`utils/thinklab/`](https://github.com/ohthias/roboStage/tree/main/utils/thinklab)
+Diretório: [`features/thinklab/lib/`](https://github.com/ohthias/roboStage/tree/main/features/thinklab/lib)
 
 | Arquivo | Responsabilidade |
 | --- | --- |
@@ -329,40 +279,76 @@ Diretório: [`utils/thinklab/`](https://github.com/ohthias/roboStage/tree/main/u
 | `media-cache.ts` | Cache das imagens usadas pelo canvas. |
 | `svg-exporter.ts` | Exporta o quadro em SVG e PNG (`exportToSvgString()`, `downloadSvg()`, `downloadPng()`). |
 | `jsonb-exporter.ts` | Formato `jsonb` usado para salvar o quadro no Postgres e a validação desse formato. |
-| `utils.ts` | `cn()`, que junta classes CSS. |
 
-## 15. Formatação
+> [!NOTE]
+> `utils/thinklab/utils.ts` (`cn()`) foi removido na v2026.10: ele importava `clsx`, que não está no `package.json`, e fazia o `next build` falhar em instalações limpas.
 
-Arquivo: [`utils/format-bytes.ts`](https://github.com/ohthias/roboStage/blob/main/utils/format-bytes.ts)
+## 12. Mapa de empatia
 
-`formatBytes(bytes)` formata tamanhos em B, KB, MB e GB (base 1024), no padrão pt-BR. É usado no caderno do robô e no consumo de armazenamento.
+Diretório: `features/empathy-map/lib/`
 
-## 16. Onde colocar um utilitário novo
+| Função | Responsabilidade |
+| --- | --- |
+| `generateHeuristicAnalysis` | Agrupa e interpreta notas de pensamentos, sentimentos, falas e ações. |
+| `exportMapToMarkdown` | Gera uma representação legível em Markdown. |
+| `exportMapToCSV` | Converte os dados para CSV. |
+| `downloadFile` | Inicia o download de um arquivo no navegador. |
+
+## 13. Conteúdo institucional
+
+Diretório: [`features/institutional/lib/`](https://github.com/ohthias/roboStage/tree/main/features/institutional/lib)
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `news.ts` | Lista notícias e busca uma pelo `slug`, com a tag de cache `news` e `sanitizeNewsSlug()`. |
+| `legal.ts` | Lista documentos legais e carrega documentos específicos. |
+| `github.ts` | Consulta releases do GitHub. |
+| `community.ts` | Canais da comunidade. |
+| `changelog.ts` | Changelog da plataforma, para a página `/changelog`. |
+| `licenses.ts`, `licenses.server.ts` | Licenças das dependências. |
+| `roboticar.ts`, `every-stage-matters.ts` | Conteúdo dessas páginas. |
+
+## 14. Stage UI: modo leve
+
+Arquivos: `components/stage/core/perf-script.ts` e `components/stage/core/Perf.tsx`
+
+| Função | Responsabilidade |
+| --- | --- |
+| Script do `<head>` (`perf-script.ts`) | Decide `<html data-perf="lite">` antes da primeira pintura: até 2 GB de RAM, até 2 núcleos, até 4 GB com até 4 núcleos, economia de dados ou rede 2g. Lê a escolha manual da chave `stage:perf`. |
+| `PerfProbe` | Onde o navegador não informa a memória, mede a fluidez uma vez por sessão e liga o modo leve abaixo de ~28 quadros por segundo. |
+| `detectLowPowerDevice()` | A detecção, sem efeitos. |
+| `isLowPower()`, `useLowPower()` | Se a página está no modo leve. |
+| `getPerfPreference()`, `setPerfPreference(pref)` | Preferência deste navegador: `auto`, `lite` ou `full`. |
+
+No CSS, as variantes `perf-lite:` e `perf-full:` aplicam estilos só em um dos modos. Regras completas em `components/stage/README.md`, seção "Modo leve".
+
+## 15. Onde colocar um utilitário novo
 
 | Se a função… | Coloque em |
 | --- | --- |
-| implementa uma regra de uma competição (pontuação, tempo) | `utils/competitions/<competicao>/` |
-| é usada por uma única ferramenta | `utils/<ferramenta>/` |
-| lê ou grava no banco com escopo e permissão | `utils/stagebook/` (ou o `actions.ts` da rota) |
+| implementa uma regra de uma liga (pontuação, tempo) | `features/leagues/<liga>/…/lib/` |
+| é usada por uma única ferramenta | `features/<funcionalidade>/lib/` (ou `features/quickbrick/<ferramenta>/lib/`) |
+| lê ou grava no banco com escopo e permissão | `features/<funcionalidade>/actions/` ou `features/stagebook/lib/` |
+| não tem regra de nenhuma funcionalidade | `lib/` |
+| é interface genérica | `components/stage/` |
 | só roda no servidor | importe `server-only` no topo do arquivo |
 | é usada por cliente **e** servidor | mantenha sem dependências de servidor (sem `db`, `cookies`, `fs`) |
-| é um formato compartilhado entre domínios | o tipo vai para `types/` (veja [Tipagem](../tipagem.md)) |
+| é um tipo global de verdade | `types/` (veja [Tipagem](../tipagem.md)) |
 
-## 17. Boas práticas para novos utilitários
+## 16. Boas práticas para novos utilitários
 
-Ao adicionar ou modificar regras compartilhadas no RoboStage:
-
-1. **Organize por domínio:** mantenha a lógica no módulo correspondente à funcionalidade.
-2. **Prefira funções puras:** para cálculos que não dependem de estado ou efeitos colaterais.
-3. **Valide dados externos:** verifique entradas antes de normalizar ou processar os dados.
-4. **Preserve a segurança no servidor:** não dependa de verificações executadas exclusivamente em componentes do cliente para autorizar operações.
+1. **Organize por funcionalidade:** mantenha a lógica na pasta da funcionalidade. Uma funcionalidade evita importar de dentro de outra; se duas precisam, a peça sobe para `lib/` ou `components/stage/`.
+2. **Prefira funções puras** para cálculos que não dependem de estado ou efeitos colaterais.
+3. **Valide dados externos:** use as funções de `validation.ts` ou um schema Zod antes de processar os dados.
+4. **Preserve a segurança no servidor:** não dependa de verificações feitas só no cliente para autorizar operações.
 5. **Evite mutações desnecessárias:** preserve os objetos de entrada quando a operação puder retornar uma nova estrutura.
-6. **Atualize a documentação:** inclua novos módulos nesta página quando passarem a fazer parte da arquitetura compartilhada.
+6. **Pense no modo leve:** efeito caro novo precisa de `perf-lite:` ou `useLowPower()`.
+7. **Atualize a documentação:** inclua novos módulos nesta página quando passarem a fazer parte da arquitetura compartilhada.
 
-## 18. Documentação relacionada
+## 17. Documentação relacionada
 
-- [Páginas e rotas](pages.md) — catálogo das páginas e dos caminhos da aplicação.
-- [Referência de APIs](API.md) — endpoints utilizados pelo sistema.
-- [Contextos React e hooks](DEVELOPMENT.md) — estado compartilhado e lógica reutilizável da interface.
+- [Páginas e rotas](paginas.md) — catálogo das páginas e dos caminhos da aplicação.
+- [Referência de APIs](apis.md) — endpoints HTTP.
+- [Contextos React e hooks](hooks.md) — estado compartilhado e lógica reutilizável da interface.
 - [Tipagem](../tipagem.md) — tipos, validação e padrões de TypeScript.
 - [Competições](../competicoes.md) — o que cada competição oferece.

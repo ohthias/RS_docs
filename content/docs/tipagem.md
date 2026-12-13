@@ -3,8 +3,8 @@
 O RoboStage é escrito inteiramente em **TypeScript** com `strict` ligado. Os tipos vêm de três lugares:
 
 - do **schema do banco**, inferidos pelo Drizzle;
-- da pasta **`types/`**, com formatos compartilhados pela interface;
-- dos próprios **módulos de domínio** em `utils/`, ao lado da regra que usam.
+- de cada **funcionalidade**, em `features/<funcionalidade>/types.ts` (ou `types/`), ao lado da regra que usam;
+- da pasta **`types/`**, que desde a v2026.10 guarda só os tipos globais: `League`, `FllSeason`, `Season` e as declarações `*.d.ts`.
 
 Esta página explica onde fica cada tipo e quais padrões o projeto segue.
 
@@ -33,8 +33,8 @@ Trecho relevante do [`tsconfig.json`](https://github.com/ohthias/roboStage/blob/
 | --- | --- |
 | `strict` | Ativa `strictNullChecks`, `noImplicitAny` e as demais checagens estritas. Valores possivelmente nulos precisam ser tratados. |
 | `noEmit` | O TypeScript só **verifica**. Quem compila é o Next.js (Turbopack). |
-| `resolveJsonModule` | Permite `import missions from "@/public/data/missions.json"` com tipo inferido. |
-| `paths` (`@/*`) | Importações absolutas a partir da raiz: `@/db/schema`, `@/utils/stagebook/scope`. |
+| `resolveJsonModule` | Permite `import season from "@/data/leagues/fll/seasons/bioglow.json"` com tipo inferido. |
+| `paths` (`@/*`) | Importações absolutas a partir da raiz: `@/db/schema`, `@/features/stagebook/lib/scope`. |
 | `allowJs` | Aceita os scripts `.mjs` de `scripts/`. |
 
 A checagem de tipos roda no `npm run build`. Um erro de tipo **quebra a build**.
@@ -69,7 +69,7 @@ kind: text("kind").$type<DiagramKind>().notNull(),
 ```
 
 > [!WARNING]
-> `$type<T>()` só muda o **tipo**. O banco não valida o conteúdo. Dados `jsonb` vindos do cliente precisam passar por uma função de validação ou sanitização antes de gravar, como `sanitizeProject()` no ArenaBuilder.
+> `$type<T>()` só muda o **tipo**. O banco não valida o conteúdo. Dados `jsonb` vindos do cliente precisam passar por uma função de validação ou sanitização antes de gravar, como `sanitizeProject()` no Criador de Arenas (`features/quickbrick/arena-builder/lib/project.ts`).
 
 ### Enums do Postgres
 
@@ -77,22 +77,33 @@ Os enums de `db/schema/enums.ts` (`personaTypeEnum`, `leagueRelationEnum`, `team
 
 ## A pasta `types/`
 
-[`types/`](https://github.com/ohthias/roboStage/tree/main/types) reúne os formatos usados por componentes e páginas que **não** são linhas do banco: estados de editores, DTOs e configurações de ferramentas.
+Desde a v2026.10, [`types/`](https://github.com/ohthias/roboStage/tree/main/types) guarda **só** o que é global:
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `labtest.types.ts` | `FieldType` (`number`, `boolean`, `text`, `select`, `duration`), `ModeId`, `FieldDefinition`, `TestEntry`, `TestRecord`. |
-| `labels.ts` | `LabelableKind`, `TagDTO`, `MilestoneDTO`, `ResourceLabels` e a lista `LABELABLE_KINDS`. |
-| `team-workspace.ts` | Resumos da página da equipe: `TeamBoardSummary`, `TeamLabTestSummary`, `TeamMemberSummary`… |
-| `preferences.ts` | `UserPreferences` e `DEFAULT_PREFERENCES`. |
-| `thinklab.types.ts`, `CanvasType.ts` | Elementos, estilos e estado do quadro do ThinkLab. |
-| `anatix.types.ts` | Frames, métricas e sessões da telemetria. |
-| `EmpathyMap.types.ts`, `FlashQATypes.ts`, `TimersType.ts`, `SharksSimulator.types.ts`, `MatrizRisco.ts`, `heatmap.ts`, `TableAnalytics.ts` | Estado de cada ferramenta. |
-| `folders.ts`, `navigation.ts` | Pastas e itens de menu. |
+| `league.ts` | `League` (`"fll" \| "ftc" \| "obr"`), `FllSeason` e `Season`. |
 | `web-serial.d.ts` | Declarações da **Web Serial API**, que o `lib.dom` do TypeScript ainda não traz. |
+| `web-bluetooth-usb.d.ts` | Declarações de **Web Bluetooth** e **WebUSB**, usadas pelo Anatix com Pybricks. |
+
+## Tipos das funcionalidades
+
+Os formatos que **não** são linhas do banco (estados de editores, DTOs e configurações de ferramentas) ficam junto da funcionalidade:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `features/labtest/types.ts` | `FieldType` (`number`, `boolean`, `text`, `select`, `duration`), `ModeId`, `FieldDefinition`, `TestEntry`, `TestRecord`. |
+| `features/labtest/anatix/types.ts` | Frames, métricas e sessões da telemetria. |
+| `features/stagebook/types/labels.ts` | `LabelableKind`, `TagDTO`, `MilestoneDTO`, `ResourceLabels` e a lista `LABELABLE_KINDS`. |
+| `features/stagebook/types/team-workspace.ts` | Resumos da página da equipe: `TeamBoardSummary`, `TeamLabTestSummary`, `TeamMemberSummary`… |
+| `features/stagebook/types/preferences.ts` | `UserPreferences` e `DEFAULT_PREFERENCES`. |
+| `features/stagebook/types/` (`journal.ts`, `legacy.ts`, `training.ts`, `pins.ts`, `folders.ts`) | Diário, Legado, treinos, fixados e pastas. |
+| `features/thinklab/types.ts` | Elementos, estilos e estado do quadro do ThinkLab. |
+| `features/empathy-map/types.ts`, `features/flashqa/types.ts`, `features/timers/types.ts`, `features/quickdoc/types.ts` | Estado de cada ferramenta. |
+| `features/quickbrick/<ferramenta>/types.ts` | Estado de cada ferramenta do QuickBrick (Sharks Simulator, Matriz de Risco, Mapa de calor, Criador de Arenas…). |
+| `features/quickscout/lib/types.ts` | Eventos, equipes, partidas e o `DataMode` (`live`, `fixtures`, `disabled`). |
 
 > [!TIP]
-> Tipos usados por **um único módulo** ficam no próprio módulo (ex.: `utils/competitions/obr/types.ts`, `utils/quickbrick/ArenaBuilder/types.ts`). Mova um tipo para `types/` quando dois domínios diferentes passarem a usá-lo.
+> Tipos usados por **uma única funcionalidade** ficam nela. Quando duas funcionalidades passam a usar o mesmo tipo, ele sobe: para `types/`, se for realmente global, ou para o módulo compartilhado de onde vem a regra.
 
 ## Padrões usados no projeto
 
@@ -101,7 +112,7 @@ Os enums de `db/schema/enums.ts` (`personaTypeEnum`, `leagueRelationEnum`, `team
 O escopo do Stagebook é o exemplo central. O campo `type` decide quais outros campos existem:
 
 ```ts
-// utils/stagebook/scope.ts
+// features/stagebook/lib/scope.ts
 export type StagebookScope =
   | { type: "personal"; userId: string }
   | { type: "team"; teamId: string; userId: string; role: TeamRole };
@@ -114,7 +125,7 @@ Depois de `if (scope.type === "team")`, o TypeScript sabe que `scope.teamId` e `
 O resultado das Server Actions segue o mesmo padrão:
 
 ```ts
-// utils/stagebook/action-result.ts
+// lib/action-result.ts
 export type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; error: string };
@@ -125,11 +136,15 @@ export type ActionResult<T = void> =
 Listas fixas são escritas uma vez como valor, e o tipo é derivado delas. Assim o tipo nunca diverge do dado:
 
 ```ts
-// utils/competitions/routes.ts
-export const FLL_SCORE_SEASONS = ["bioglow", "unearthed", "submerged", "masterpiece"] as const;
+// features/leagues/shared/lib/routes.ts
+export const FLL_SCORE_SEASONS = ["bioglow", "unearthed", "submerged", "masterpiece"] as const satisfies readonly FllSeason[];
 
-// utils/competitions/competicoes.ts → routes.ts
-export type Competicao = keyof typeof COMPETICOES; // "fll" | "obr"
+export const COMPETITION_ROUTES = {
+  "score/[season]": { leagues: FLL, params: { season: FLL_SCORE_SEASONS } },
+  // ...
+} as const satisfies Record<string, CompetitionRoute>;
+
+export type CompetitionRoutePattern = keyof typeof COMPETITION_ROUTES; // "" | "docs" | "score/[season]" | …
 ```
 
 ### `satisfies`
@@ -137,7 +152,7 @@ export type Competicao = keyof typeof COMPETICOES; // "fll" | "obr"
 Confere a forma de um objeto **sem perder** os tipos literais inferidos:
 
 ```ts
-// utils/competitions/navigation.ts
+// features/leagues/shared/lib/navigation.ts
 menus: [ /* ... */ ] satisfies NavMenuGroup[],
 ```
 
@@ -146,13 +161,13 @@ menus: [ /* ... */ ] satisfies NavMenuGroup[],
 Valores que chegam de fora (cookie, banco, formulário) são estreitados com funções `value is T`:
 
 ```ts
-// utils/stagebook/team-permissions.ts
+// features/stagebook/lib/team-permissions.ts
 export function isTeamRole(value: unknown): value is TeamRole {
   return typeof value === "string" && (TEAM_ROLES as readonly string[]).includes(value);
 }
 ```
 
-Outros exemplos: `isPersonaType()`, `isConfereAICompetition()` e `isCompeticao()`. Quando o valor é desconhecido, o padrão é **falhar fechado**: um cargo inválido vira `colaborador`, sem privilégios.
+Outros exemplos: `isCompetitionKey()`, `isPersonaType()`, `isConfereAICompetition()` e `isCompeticao()`. Para chaves de objetos, os guards usam `Object.prototype.hasOwnProperty.call`, nunca `in`, que também aceita `constructor` e `toString`. Quando o valor é desconhecido, o padrão é **falhar fechado**: um cargo inválido vira `colaborador`, sem privilégios.
 
 ### `Record` com chave tipada
 
@@ -166,7 +181,7 @@ const MATRIX: Record<TeamCapability, readonly TeamRole[]> = { /* ... */ };
 
 O TypeScript não existe em tempo de execução. Tudo que vem do navegador (argumentos de Server Actions, corpo de requisições, `params`, cookies) deve ser tratado como `unknown` até ser validado.
 
-O projeto **não usa** uma biblioteca de schema como zod. Ele usa funções pequenas em [`utils/stagebook/validation.ts`](https://github.com/ohthias/roboStage/blob/main/utils/stagebook/validation.ts), que recebem `unknown` e devolvem o tipo certo ou lançam `ValidationError` com uma mensagem em português:
+Para argumentos de Server Actions, o projeto usa funções pequenas em [`features/stagebook/lib/validation.ts`](https://github.com/ohthias/roboStage/blob/main/features/stagebook/lib/validation.ts), que recebem `unknown` e devolvem o tipo certo ou lançam `ValidationError` com uma mensagem em português:
 
 | Função | Devolve |
 | --- | --- |
@@ -177,7 +192,7 @@ O projeto **não usa** uma biblioteca de schema como zod. Ele usa funções pequ
 | `requireUuid(value, label)` / `optionalUuid` | UUID validado. |
 | `requireDate(value, label)` / `optionalDate` | `Date` |
 
-Exemplo ilustrativo (as actions reais, como as de `dashboard/quickbrick/actions.ts`, seguem este formato):
+Exemplo ilustrativo (as actions reais, como as de `features/quickbrick/notebook/`, seguem este formato):
 
 ```ts
 export async function renameBoard(id: unknown, name: unknown) {
@@ -189,7 +204,18 @@ export async function renameBoard(id: unknown, name: unknown) {
 }
 ```
 
-`runAction()` converte `ValidationError` e `StagebookAuthError` em `{ ok: false, error }`. A mensagem chega ao usuário porque, em produção, o Next.js esconde a mensagem de erros lançados por Server Actions.
+`runAction()` (`lib/action-result.ts`) converte `ValidationError` e `StagebookAuthError` em `{ ok: false, error }`. A mensagem chega ao usuário porque, em produção, o Next.js esconde a mensagem de erros lançados por Server Actions.
+
+### Zod para dados importados e externos
+
+Desde a v2026.10, o **Zod** (`zod`) valida dados maiores que chegam de fora: parâmetros e respostas da FIRST FTC Events API no QuickScout (`features/quickscout/lib/schemas.ts`), arquivos importados pela pessoa (planos da Estratégia da Aliança, sessões do Cycle Test, perfis do Na Mão) e o link de TeleOp do QuickScout.
+
+```ts
+// features/quickscout/lib/schemas.ts
+export const seasonSchema = z.coerce.number().int().min(MIN_SEASON).max(MAX_SEASON);
+```
+
+Os schemas de parâmetros do visitante são estritos. Os de respostas da FIRST são tolerantes: campos ausentes viram `undefined`, campos extras são ignorados e um item com tipo errado é descartado sem derrubar a lista. Um `ZodError` vira `400 Parâmetros inválidos` na casca dos endpoints do QuickScout.
 
 ## Tipos de componentes e páginas
 

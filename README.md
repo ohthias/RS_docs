@@ -23,9 +23,12 @@ content/docs/
 ├── comecar/instalacao.md
 ├── comecar/estrutura.md
 ├── arquitetura.md
+├── rotas.md
 ├── autenticacao.md
 ├── banco-de-dados.md
+├── tipagem.md
 ├── funcionalidades.md
+├── competicoes.md
 ├── referencia/paginas.md
 ├── referencia/apis.md
 ├── referencia/hooks.md

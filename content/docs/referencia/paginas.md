@@ -1,185 +1,194 @@
 # Catálogo de páginas e rotas
 
-Referência das páginas da aplicação RoboStage, organizadas por área funcional, finalidade e nível de acesso.
+Referência das páginas da aplicação RoboStage na **v2026.10**, organizadas por área funcional, finalidade e nível de acesso.
 
-O projeto utiliza o **Next.js App Router**. Diretórios entre parênteses, como `(public)` e `(protected)`, representam grupos de rotas: organizam os arquivos internamente, mas não fazem parte da URL pública.
+O projeto utiliza o **Next.js App Router**. Diretórios entre parênteses, como `(public)`, `(products)`, `(fll)` e `(protected)`, representam grupos de rotas: organizam os arquivos internamente, mas não fazem parte da URL pública. Como as páginas das competições são registradas na lista única de rotas, uma página aberta na liga errada ou com parâmetro inválido responde **404** (veja [Arquitetura das rotas](../rotas.md)).
 
 ## Convenções de URL
 
 | Parâmetro | Significado |
 | --- | --- |
-| `[competicao]` | Identificador da competição, como `fll`. |
-| `[season]` | Identificador da temporada. |
-| `[id]` | Identificador de um recurso. |
-| `[documentId]` | Identificador de um documento. |
-| `[boardId]` | Identificador de um quadro Kanban. |
-| `[slug]` | Identificador textual de uma página. |
-| `[mode]` | Modo selecionado de uma ferramenta. |
+| `{competicao}` | `fll`, `ftc` ou `obr`. |
+| `{season}` | Temporada. Na FLL: `bioglow`, `unearthed`, `submerged`, `masterpiece`. No QuickScout: o ano da temporada da FTC. |
+| `{mode}` | Modo de cronômetro, que varia por liga. |
+| `{eventCode}`, `{teamNumber}` | Código de evento e número de equipe da FTC. |
+| `{id}`, `{documentId}`, `{boardId}`, `{folderId}`, `{diagramId}`, `{sessionId}` | Identificadores de recursos do painel. |
+| `{slug}` | Identificador textual de uma página. |
 
-> **Acesso:** rotas protegidas exigem autenticação e podem depender da equipe ou do contexto de trabalho ativo. Rotas públicas podem apresentar conteúdo específico de uma competição ou temporada.
-
----
+> [!NOTE]
+> **Acesso:** só `/dashboard` e o que fica abaixo dele exigem login. O resto do site é público. Rotas protegidas também dependem do espaço ativo (pessoal ou equipe).
 
 ## 1. Entrada e autenticação
 
 | Rota | Acesso | Descrição |
 | --- | --- | --- |
-| `/` | Público | Página inicial da plataforma. |
-| `/sign-in` | Público | Entrada na conta. |
+| `/` | Público | Página inicial, com hero, abas por perfil e cards das competições. |
+| `/sign-in` | Público | Entrada na conta (logado, redireciona para o painel). |
 | `/sign-up` | Público | Criação de uma conta. |
-| `/onboarding` | Autenticado | Configuração inicial do perfil e dos interesses. |
+| `/onboarding` | Autenticado | Tipo de conta, ligas e preferências no primeiro acesso. Confere o banco e redireciona quando está completo. |
 
-**Código-fonte:**
+**Código-fonte:** [`app/(auth)`](https://github.com/ohthias/roboStage/tree/main/app/%28auth%29), [`app/onboarding`](https://github.com/ohthias/roboStage/tree/main/app/onboarding), `features/onboarding/`.
 
-- [`app/(auth)`](https://github.com/ohthias/roboStage/tree/main/app/%28auth%29)
-- [`app/onboarding`](https://github.com/ohthias/roboStage/tree/main/app/onboarding)
-
----
-
-## 2. Páginas institucionais e suporte
+## 2. Páginas institucionais e de produto
 
 | Rota | Descrição |
 | --- | --- |
 | `/about` | Apresentação do projeto. |
-| `/help` | Central de ajuda. |
-| `/news` | Lista de notícias. |
-| `/news/[slug]` | Página de uma notícia. |
-| `/changelog` | Histórico de alterações. |
-| `/legal` | Índice de documentos legais. |
-| `/legal/[slug]` | Documento legal específico. |
-| `/licences` | Licenças e créditos de dependências. |
-| `/assets` | Identidade visual e materiais da marca. |
 | `/sponsors` | Patrocinadores. |
-| `/universe` | Universo e ecossistema RoboStage. |
+| `/assets` | Identidade visual e materiais da marca. |
+| `/changelog` | Histórico de alterações. |
+| `/news`, `/news/{slug}` | NECTA: lista e página de uma notícia. |
+| `/help` | Central de ajuda. |
+| `/legal`, `/legal/{slug}` | Documentos legais. |
+| `/licences` | Licenças e créditos de dependências. |
+| `/roboticar` | Roboticar. |
 | `/robostage-canopy` | Página especial do RoboStage Canopy. |
+| `/every-stage-matters` | Every Stage Matters. |
+| `/wro` | WRO (em breve). |
+| `/anatix` | Anatix: versões Arduino (C) e Pybricks (Python). |
+| `/engrena` | Página do Stagebook (antes `/stagebook`, que redireciona). |
+| `/equipe` | Recursos de equipe. |
+| `/labtest` | Página do LabTest. |
+| `/showlive` | Página do ShowLive (antes `/universe`, que redireciona). |
 
-**Código-fonte:** [`app/(public)`](https://github.com/ohthias/roboStage/tree/main/app/%28public%29).
+**Código-fonte:** [`app/(public)`](https://github.com/ohthias/roboStage/tree/main/app/%28public%29), `features/institutional/`.
 
----
-
-## 3. Área das competições
-
-As rotas de competição utilizam o prefixo `/{competicao}`. O identificador mais comum no contexto atual é `fll`.
+## 3. Comum às três competições
 
 | Rota | Descrição |
 | --- | --- |
-| `/{competicao}` | Página inicial da competição. |
-| `/{competicao}/begins` | Conteúdos introdutórios da temporada. |
-| `/{competicao}/explore` | Exploração de conteúdos e recursos. |
-| `/{competicao}/future-edition` | Conteúdo da edição futura. |
-| `/{competicao}/partiu-mesa` | Preparação para a mesa. |
-| `/{competicao}/empathy-map` | Mapa de empatia. |
-| `/{competicao}/cheklist` | Checklist de preparação. |
-| `/{competicao}/score` | Seleção e acesso ao placar. |
-| `/{competicao}/score/{season}` | Placar de uma temporada. |
+| `/{competicao}` | Home da competição (`FLLHome`, `FTCHome`, `OBRHome`). |
+| `/{competicao}/docs` | Documentos da liga. |
+| `/{competicao}/docs/quickdoc` | QuickDoc. A URL canônica é `/fll/docs/quickdoc`. |
+| `/{competicao}/score` | Pontuador. |
 | `/{competicao}/recall` | Revisão com perguntas e flashcards. |
+| `/{competicao}/cheklist` | Confia, mas confira! |
 | `/{competicao}/timers` | Seleção de cronômetros. |
-| `/{competicao}/timers/{mode}` | Cronômetro em um modo específico. |
-
-### 3.1. Documentação e avaliação FLL
-
-| Rota | Descrição |
-| --- | --- |
-| `/{competicao}/docs` | Índice de documentos da competição. |
-| `/{competicao}/docs/missions-guide` | Guia de missões. |
-| `/{competicao}/rubric` | Rubricas de avaliação. |
-| `/{competicao}/future-edition/rubric` | Rubrica da edição futura. |
-| `/{competicao}/future-edition/score` | Pontuação da edição futura. |
+| `/{competicao}/timers/{mode}` | Cronômetro. FLL: `robot-game`, `judging`, `custom`. FTC: `match`, `pomodoro`, `multi`, `custom`. OBR: `round`, `artistica`, `pomodoro`, `custom`. |
+| `/{competicao}/quickbrick` | Hub do QuickBrick Studio com as ferramentas da liga. |
+| `/{competicao}/quickbrick/matriz-de-risco` | Matriz de risco. |
+| `/{competicao}/quickbrick/matriz-swot` | Matriz SWOT. |
 
 **Código-fonte:** [`app/(public)/[competicao]`](https://github.com/ohthias/roboStage/tree/main/app/%28public%29/%5Bcompeticao%5D).
 
----
-
-## 4. QuickBrick Studio
-
-O QuickBrick reúne ferramentas de planejamento e análise estratégica. Suas rotas utilizam o prefixo `/{competicao}/quickbrick`.
+## 4. FLL
 
 | Rota | Descrição |
 | --- | --- |
-| `/{competicao}/quickbrick` | Índice das ferramentas QuickBrick. |
-| `/{competicao}/quickbrick/estrategia` | Planejamento de estratégias. |
-| `/{competicao}/quickbrick/heatmap` | Mapa de calor para análise da mesa. |
-| `/{competicao}/quickbrick/matriz-de-risco` | Matriz de risco. |
-| `/{competicao}/quickbrick/matriz-swot` | Matriz SWOT. |
-| `/{competicao}/quickbrick/matriz-swot/{season}` | Matriz SWOT por temporada. |
-| `/{competicao}/quickbrick/tabela-de-missoes` | Tabela de missões. |
-| `/{competicao}/quickbrick/tabela-de-missoes/{season}` | Tabela de missões por temporada. |
-| `/{competicao}/quickbrick/sharks-simulator` | Simulador de trajetórias do robô. |
+| `/fll/score/{season}` | Pontuador de uma temporada. |
+| `/fll/docs/missions-guide` | Guia de missões. |
+| `/fll/begins` | Guia de iniciantes da Challenge. |
+| `/fll/explore` | Guia de iniciantes da Explore. |
+| `/fll/rubric` | Rubricas de avaliação. |
+| `/fll/empathy-map` | Mapa de empatia. |
+| `/fll/partiu-mesa` | Partiu Mesa! |
+| `/fll/anatix` | Anatix com Pybricks. |
+| `/fll/future-edition` | Future Edition. |
+| `/fll/future-edition/score` | Pontuador da Future Edition. |
+| `/fll/future-edition/rubric` | Rubrica da Future Edition. |
+| `/fll/quickbrick/estrategia` | Estratégia sobre o tapete. |
+| `/fll/quickbrick/heatmap` | Mapa de calor. |
+| `/fll/quickbrick/sharks-simulator` | Sharks Simulator. |
+| `/fll/quickbrick/matriz-swot/{season}` | Matriz SWOT das missões (`bioglow`, `unearthed`, `submerged`). |
+| `/fll/quickbrick/tabela-de-missoes/{season}` | Tabela de missões. A raiz redireciona para o hub. |
 
-**Código-fonte:** [`app/(public)/[competicao]/quickbrick`](https://github.com/ohthias/roboStage/tree/main/app/%28public%29/%5Bcompeticao%5D/quickbrick).
+**Código-fonte:** `app/(public)/[competicao]/(fll)`, `features/leagues/fll/`, `features/scoring/`.
 
----
-
-## 5. Ferramentas públicas
-
-| Rota | Acesso | Descrição |
-| --- | --- | --- |
-| `/showlive` | Público | Área de eventos e torneios. |
-| `/labtest` | Público | Página de entrada do ambiente de testes. |
-| `/stagebook` | Público | Apresentação do Stagebook. |
-
-Essas páginas apresentam ferramentas e podem direcionar o usuário a fluxos que exigem autenticação.
-
----
-
-## 6. Dashboard
-
-O dashboard concentra as funcionalidades autenticadas da plataforma. As rotas utilizam o prefixo `/dashboard`.
+## 5. FTC
 
 | Rota | Descrição |
 | --- | --- |
-| `/dashboard` | Visão geral da área autenticada. |
-| `/dashboard/projects` | Projetos da equipe. |
-| `/dashboard/settings` | Configurações da conta ou do espaço de trabalho. |
-| `/dashboard/calendar` | Calendário de atividades e eventos. |
-| `/dashboard/documents` | Lista de documentos. |
-| `/dashboard/documents/{documentId}` | Editor de um documento. |
-| `/dashboard/kanban` | Lista de quadros Kanban. |
-| `/dashboard/kanban/{boardId}` | Quadro Kanban específico. |
-| `/dashboard/team` | Lista e gestão de equipes. |
-| `/dashboard/team/{id}` | Detalhes de uma equipe. |
-| `/dashboard/team/{id}/settings` | Configurações da equipe. |
-| `/dashboard/team/{id}/settings/advanced` | Configurações avançadas da equipe. |
+| `/ftc/arena` | Arena BIOBUZZ. |
+| `/ftc/awards` | Award Explorer. |
+| `/ftc/cycle-test` | Cycle Test. |
+| `/ftc/scouting` | QuickScout: radar de eventos e busca. |
+| `/ftc/scouting/{season}/event/{eventCode}` | Central da competição. |
+| `/ftc/scouting/{season}/team/{teamNumber}` | Perfil da equipe. |
+| `/ftc/scouting/{season}/compare` | Comparador de equipes. |
+| `/ftc/estrategia` | Redireciona para a Estratégia da Aliança. |
+| `/ftc/quickbrick/gamepad` | Na Mão. |
+| `/ftc/quickbrick/alliance-strategy` | Estratégia da Aliança. |
+| `/ftc/quickbrick/debug-deck` | DebugDeck. |
 
-**Código-fonte:** [`app/(protected)/dashboard`](https://github.com/ohthias/roboStage/tree/main/app/%28protected%29/dashboard).
+As páginas do QuickScout com parâmetros ficam fora do sitemap (`noindex`). **Código-fonte:** `app/(public)/[competicao]/(ftc)`, `features/leagues/ftc/`, `features/quickscout/`.
 
----
-
-## 7. LabTest autenticado
-
-O ambiente autenticado do LabTest permite gerenciar testes e acompanhar suas execuções.
+## 6. OBR
 
 | Rota | Descrição |
 | --- | --- |
-| `/dashboard/labtest` | Lista de testes do usuário. |
+| `/obr/teorica` | Modalidade Teórica. |
+| `/obr/teorica/provas` | Acervo de provas. |
+| `/obr/teorica/testes` | Testes de conhecimento (Treino e Simulado). |
+| `/obr/resgate/seguidor-de-linha` | .BUG — Seguidor de Linha. |
+| `/obr/resgate/desafios` | .BUG — Desafios da Arena. |
+| `/obr/artistica/rubric` | Rubrica de ensaio da entrevista da Artística. |
+| `/obr/quickbrick/criador-de-arenas` | Criador de Arenas. |
+| `/obr/quickbrick/design-de-palcos` | Design de palcos. |
+| `/obr/quickbrick/mapa-de-palco` | Criador de cenas e apresentações. |
+| `/obr/quickbrick/simulador-de-engrenagens` | Simulador de engrenagens. |
+| `/obr/quickbrick/reflectlab` | ReflectLab. |
+
+**Código-fonte:** `app/(public)/[competicao]/(obr)`, `features/leagues/obr/`.
+
+## 7. Dashboard
+
+O painel concentra as funcionalidades autenticadas. Todas as rotas usam o prefixo `/dashboard`.
+
+| Rota | Descrição |
+| --- | --- |
+| `/dashboard` | Home por tipo de conta (competidor, mentor, organizador, entusiasta). |
+| `/dashboard/documents` | Páginas do Stagebook. |
+| `/dashboard/documents/{documentId}` | Editor de uma página. |
+| `/dashboard/documents/trash` | Lixeira (7 dias). |
+| `/dashboard/folders`, `/dashboard/folders/{folderId}` | Pastas. |
+| `/dashboard/kanban`, `/dashboard/kanban/{boardId}` | Quadros Kanban. |
+| `/dashboard/calendar` | Calendário (Mês, Semana, Dia). |
+| `/dashboard/diario`, `/dashboard/diario/novo`, `/dashboard/diario/{id}` | Diário. |
+| `/dashboard/labels` | Tags e metas. |
+| `/dashboard/thinklab` | Lista de quadros do ThinkLab. |
+| `/dashboard/thinklab/{id}` | Editor do quadro, em tela cheia (`(thinklab)`). |
+| `/dashboard/quickbrick`, `/dashboard/quickbrick/{id}` | Cadernos do robô. |
+| `/dashboard/quickbrick/{id}/diagramas/{diagramId}` | Diagrama de um caderno. |
+| `/dashboard/leagues` | Ligas e recursos por liga. |
+| `/dashboard/team` | Suas equipes. |
+| `/dashboard/team/{id}` | Página da equipe (abas Geral, Kanban, LabTest, ThinkLab, Treinos, Metas, Legado, Membros). |
+| `/dashboard/team/{id}/settings` | Configurações da equipe e catálogo de funções. |
+| `/dashboard/team/{id}/treinos/{sessionId}` | Sessão de treino. |
+| `/dashboard/settings` | Configurações: Conta, Acesso, Plataforma (Preferências, Desempenho, Integrações) e Seus dados. |
+
+> [!NOTE]
+> `/dashboard/showlive` foi removida na v2026.10: o ShowLive abre no próprio app. `/dashboard/projects` e `/dashboard/team/{id}/settings/advanced` não existem.
+
+**Código-fonte:** [`app/(protected)/dashboard`](https://github.com/ohthias/roboStage/tree/main/app/%28protected%29/dashboard), `features/stagebook/`, `features/home/dashboard/`.
+
+## 8. LabTest e Anatix no painel
+
+| Rota | Descrição |
+| --- | --- |
+| `/dashboard/labtest` | Lista de testes, com filtros por criação e conclusão. |
 | `/dashboard/labtest/new` | Criação de um teste. |
-| `/dashboard/labtest/{id}` | Detalhes e histórico de um teste. |
+| `/dashboard/labtest/{id}` | Detalhes, histórico e Meu painel. |
+| `/dashboard/labtest/{id}/edit` | Edição do teste. |
 | `/dashboard/labtest/{id}/execute` | Registro de uma execução. |
-| `/dashboard/labtest/{id}/export` | Exportação dos resultados. |
-| `/dashboard/labtest/analytics` | Análise dos resultados. |
+| `/dashboard/labtest/{id}/export` | Exportação dos resultados, com atalhos de teclado. |
+| `/dashboard/labtest/anatix` | Laboratórios Anatix (`?novo=pybricks` abre o formulário com LEGO/Pybricks). |
+| `/dashboard/labtest/anatix/{id}` | Um laboratório, com painel de blocos. |
 
-Para integração programática, consulte a [referência da API do LabTest](API.md#labtest).
+O LabTest não tem API HTTP: leitura e escrita passam por Server Actions (`features/labtest/actions/`).
 
----
-
-## 8. Tratamento de erros e estados especiais
-
-Além das páginas de produto, o App Router possui componentes dedicados a estados especiais de navegação e renderização.
+## 9. Tratamento de erros e estados especiais
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| [`app/error.tsx`](https://github.com/ohthias/roboStage/blob/main/app/error.tsx) | Tratamento de erros recuperáveis durante a renderização. |
-| [`app/not-found.tsx`](https://github.com/ohthias/roboStage/blob/main/app/not-found.tsx) | Página para recursos ou rotas não encontrados. |
-| [`app/(public)/[competicao]/not-found.tsx`](https://github.com/ohthias/roboStage/blob/main/app/%28public%29/%5Bcompeticao%5D/not-found.tsx) | Estado de competição não encontrada. |
-
-Esses arquivos pertencem ao mecanismo de tratamento de estados do Next.js e não representam, necessariamente, páginas acessadas por links convencionais.
-
----
+| [`app/error.tsx`](https://github.com/ohthias/roboStage/blob/main/app/error.tsx) | Erros recuperáveis durante a renderização. |
+| [`app/not-found.tsx`](https://github.com/ohthias/roboStage/blob/main/app/not-found.tsx) | 404 do site, com atalhos para o início e as três ligas. |
+| [`app/(public)/[competicao]/not-found.tsx`](https://github.com/ohthias/roboStage/blob/main/app/%28public%29/%5Bcompeticao%5D/not-found.tsx) | 404 dentro de uma competição. |
+| [`app/(protected)/dashboard/not-found.tsx`](https://github.com/ohthias/roboStage/blob/main/app/%28protected%29/dashboard/not-found.tsx) | 404 do painel, com a barra lateral. |
+| `app/(protected)/[...rest]/page.tsx` | Encaminha URLs protegidas desconhecidas para o 404 do painel. |
 
 ## Observações técnicas
 
 - Os grupos de rotas do Next.js não aparecem no endereço público.
-- Os parâmetros dinâmicos representam segmentos variáveis da URL.
-- A existência de uma rota não garante acesso irrestrito: autenticação, autorização e validação podem ser aplicadas no servidor.
-- As descrições deste catálogo são funcionais; detalhes de implementação devem ser confirmados no código-fonte correspondente.
-- Mantenha esta página sincronizada com as alterações no diretório `app/` para evitar documentar rotas removidas ou desatualizadas.
+- Toda página de `/{competicao}` precisa estar em `COMPETITION_ROUTES` (`features/leagues/shared/lib/routes.ts`). O `tests/routes.test.ts` falha se esta lista e as pastas do `app/` divergirem.
+- A existência de uma rota não garante acesso irrestrito: autenticação, autorização e validação são aplicadas no servidor.
+- Mantenha esta página sincronizada com o registro de rotas.

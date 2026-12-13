@@ -1,103 +1,142 @@
 # Contextos React e hooks
 
-Esta página documenta os contextos React e hooks reutilizáveis do RoboStage, responsáveis por compartilhar estado, encapsular operações de dados e centralizar cálculos utilizados pela interface.
+Esta página documenta os contextos React e hooks reutilizáveis do RoboStage **v2026.10**, responsáveis por compartilhar estado, encapsular operações e centralizar cálculos usados pela interface.
 
-As regras de negócio compartilhadas entre diferentes funcionalidades estão documentadas em [Utilitários e regras de negócio](UTILS.md).
+Desde a v2026.10 não há mais as pastas `hooks/` e `app/context/`. Os providers globais ficam em `components/providers/`, os hooks genéricos em `lib/hooks/`, os da Stage UI em `components/stage/` e os de cada funcionalidade em `features/<funcionalidade>/hooks/`.
 
-## 1. Contexto de notificações
+As regras de negócio compartilhadas estão em [Utilitários e regras de negócio](utilitarios.md).
 
-**Arquivo:** [`app/context/ToastContext.tsx`](https://github.com/ohthias/roboStage/blob/main/app/context/ToastContext.tsx)
+## 1. Providers globais
 
-O `ToastProvider` disponibiliza um sistema de notificações temporárias para os componentes da aplicação. O hook `useToast` permite acessar as operações de notificação dentro do contexto.
+**Arquivo:** [`components/providers/index.tsx`](https://github.com/ohthias/roboStage/blob/main/components/providers/index.tsx)
 
-O hook deve ser utilizado dentro de um `ToastProvider`. Caso contrário, um erro é lançado para indicar que o contexto não foi configurado corretamente.
+`AppProviders` monta, na ordem certa, `ClerkProvider` → `ToastProvider` → `ConfirmProvider`, e é usado uma única vez em `app/layout.tsx`.
 
-### Recursos
+| Provider | Hook | Arquivo |
+| --- | --- | --- |
+| `ClerkProvider` | — | `components/providers/ClerkProvider.tsx` (localização em português) |
+| `ToastProvider` | `useToast()` | `components/providers/ToastContext.tsx` |
+| `ConfirmProvider` | `useConfirm()` | Reexportado da Stage UI (`components/stage/core/Modals.tsx`) |
+| `ThemeController` | — | `components/providers/ThemeController.tsx` |
 
-- Adicionar uma notificação.
-- Remover uma notificação específica.
-- Limpar todas as notificações.
-- Expirar notificações automaticamente.
-- Gerenciar referências de timeout para evitar temporizadores pendentes após a remoção dos toasts.
+### Notificações (`useToast`)
 
-### Integração
+Desde a v2026.9, os avisos são desenhados pela Stage UI. `useToast()` mantém a API antiga como ponte, para não mudar as chamadas existentes:
 
-O `ToastProvider` deve envolver a parte da árvore React que precisa acessar as notificações. Os componentes descendentes podem utilizar `useToast` para acionar as operações disponíveis.
+| Operação | Descrição |
+| --- | --- |
+| `addToast(message, type?, duration?)` | Mostra um aviso. `type`: `info` (padrão), `success`, `warning` ou `error`. |
+| `removeToast(id)` | Remove um aviso. |
+| `clearToasts()` | Remove todos. |
 
-## 2. Hooks de dados e testes
+O hook deve ser usado dentro de um `ToastProvider`; caso contrário, lança um erro.
 
-**Arquivo:** [`hooks/useLabTests.ts`](https://github.com/ohthias/roboStage/blob/main/hooks/useLabTests.ts)
+### Confirmação (`useConfirm`)
 
-Os hooks deste módulo encapsulam operações de consulta e persistência relacionadas aos testes do LabTest, reduzindo a necessidade de implementar a mesma lógica diretamente nas páginas e nos componentes.
+Confirmação por Promise, sem refs nem estado local:
+
+```tsx
+const confirm = useConfirm();
+
+async function onDelete() {
+  const ok = await confirm({ title: "Excluir o quadro?", intent: "danger" });
+  if (ok) await deleteBoard(id);
+}
+```
+
+## 2. Hooks genéricos (`lib/hooks/`)
 
 | Hook | Responsabilidade |
 | --- | --- |
-| `useTests` | Lista os testes do usuário autenticado. |
-| `useTest(testId)` | Carrega um teste, seus campos e suas execuções. |
-| `useCreateTest` | Cria um teste e seus campos. |
-| `useSaveEntries(testId)` | Salva um lote de execuções. |
-| `useMissionCatalog(season)` | Carrega o catálogo de missões de uma temporada. |
+| `useIsMobile()` | `true` em telas estreitas (`use-mobile.ts`). |
+| `useUndoable(initial, limit = 100)` | Valor com histórico de desfazer/refazer. Devolve `value`, `ref` (sempre o valor mais recente), `live` (muda sem criar ponto no histórico), `commit`, `checkpoint`, `undo`, `redo`, `canUndo` e `canRedo`. |
+| `useUndoShortcuts(undo, redo)` | Atalhos Ctrl/⌘+Z, Ctrl/⌘+Shift+Z e Ctrl/⌘+Y, ignorando campos de texto. |
+| `useChangeNotifier(value, onChange?)` | Chama `onChange` quando o valor muda, sem disparar na primeira renderização. |
 
-### Tratamento de estados
+Os editores do QuickBrick (Criador de Arenas, Estratégia da Aliança, Design de palcos…) usam `useUndoable` com `useUndoShortcuts`.
 
-Os hooks expõem estados de carregamento e erro para permitir que a interface apresente feedback adequado durante as consultas e operações.
+## 3. Hooks da Stage UI
 
-As operações persistentes utilizam as rotas da aplicação documentadas em [Referência de APIs](API.md).
+| Hook ou função | Arquivo | Responsabilidade |
+| --- | --- | --- |
+| `useLowPower()` | `components/stage/core/Perf.tsx` | `true` no **modo leve** (`<html data-perf="lite">`). Reativo: acompanha a troca de preferência. `false` no servidor. |
+| `isLowPower()` | idem | O mesmo, sem React. |
+| `getPerfPreference()`, `setPerfPreference(pref)` | idem | Lê e grava a preferência deste navegador (`"auto"`, `"lite"` ou `"full"`, na chave `stage:perf` do `localStorage`). |
+| `useInView(options)` | `components/stage/core/Motion.tsx` | Observa se o elemento está na tela. Com `once: false`, acompanha a entrada e a saída. |
+| `usePauseOffscreen(enabled?)` | idem | Pausa animações em laço quando o elemento sai da tela. |
 
-## 3. Hook de cálculo de pontuação
+Use `useLowPower()` para desligar efeitos caros no JS (filtros, medição na rolagem, animações em laço). No CSS, use a variante `perf-lite:`.
 
-**Arquivo:** [`hooks/useScoreCalculator.ts`](https://github.com/ohthias/roboStage/blob/main/hooks/useScoreCalculator.ts)
+## 4. Pontuação
 
-O hook `useScoreCalculator(data)` mantém os valores das missões e das penalidades e calcula os resultados utilizados no placar.
+**Arquivo:** [`features/scoring/hooks/useScoreCalculator.ts`](https://github.com/ohthias/roboStage/blob/main/features/scoring/hooks/useScoreCalculator.ts)
 
-### Resultados calculados
+`useScoreCalculator(data)` mantém os valores das missões e das penalidades e calcula:
 
-- Pontuação individual de cada missão.
-- Soma da pontuação das missões.
-- Faixa de penalidade aplicável.
-- Pontuação final.
+- a pontuação individual de cada missão;
+- a soma das missões;
+- a faixa de penalidade aplicável;
+- a pontuação final.
 
-O hook utiliza `useMemo` para evitar recalcular os resultados quando os dados de entrada não mudam.
+O hook usa `useMemo` para não recalcular quando os dados não mudam. O LabTest da Future Edition usa as mesmas regras.
 
-## 4. Hook do mapa de calor
+## 5. LabTest e Anatix
 
-**Arquivo:** [`hooks/useHeatmap.ts`](https://github.com/ohthias/roboStage/blob/main/hooks/useHeatmap.ts)
+| Hook | Arquivo | Responsabilidade |
+| --- | --- | --- |
+| `useCreateTest()` | `features/labtest/hooks/useCreateTest.ts` | Estado do formulário de criação de teste (modos, missões, CalibraBot, parâmetros personalizados). |
+| `useFutureEditionData()` | `features/labtest/hooks/useFutureEditionData.ts` | Carrega as missões da Future Edition. |
+| `useHotkey(key, handler, { mod, enabled })`, `useModKey()`, `modKeyLabel()` | `features/labtest/hooks/useHotkey.ts` | Atalhos de teclado (usados na exportação). |
+| `useAnatixSerial()` | `features/labtest/anatix/hooks/useAnatixSerial.ts` | Conexão Web Serial com Arduino e leitura dos frames. |
+| `useAnatixPybricks()` | `features/labtest/anatix/hooks/useAnatixPybricks.ts` | Conexão com hubs LEGO por Web Bluetooth ou WebUSB, início e parada do programa. |
 
-O hook `useHeatmap()` gerencia os pontos, as configurações e o histórico de alterações do mapa de calor.
+> [!NOTE]
+> Os hooks `useTests`, `useTest`, `useSaveEntries` e `useMissionCatalog` (`hooks/useLabTests.ts`) não existem mais. A leitura acontece nos Server Components e a escrita em Server Actions (`features/labtest/actions/`). Para as missões no navegador, use `lib/data/missions-client.ts`.
 
-### Operações disponíveis
+## 6. QuickBrick Studio
+
+| Hook | Arquivo | Responsabilidade |
+| --- | --- | --- |
+| `useHeatmap(initial?)` | `features/quickbrick/heatmap/hooks/useHeatmap.ts` | Pontos, configurações e histórico do mapa de calor. |
+| `useGamepads()` | `features/quickbrick/gamepad/hooks/useGamepads.ts` | Leitura dos controles pela Gamepad API (Na Mão). |
+| `usePlayback()` | `features/quickbrick/alliance-strategy/hooks/usePlayback.ts` | Reprodução das trajetórias da Estratégia da Aliança. |
+| `useLogProcessor()` | `features/quickbrick/debug-deck/hooks/useLogProcessor.ts` | Processamento dos logs do DebugDeck no navegador. |
+| `useGearProject()` | `features/quickbrick/gear-simulator/hooks/useGearProject.ts` | Projeto do Simulador de engrenagens. |
+| `useSerialConnection()`, `useSensorReadings()`, `useSensorCalibration()`, `useSurfaceDetection()`, `useReflectLabConfig()`, `useDemoSource()` | `features/quickbrick/reflectlab/hooks/` | Conexão, leitura, calibração e detecção de superfícies do ReflectLab. |
+
+`useHeatmap` expõe:
 
 | Operação | Descrição |
 | --- | --- |
 | `addPoint(x, y)` | Adiciona um ponto às coordenadas informadas. |
-| `removeNearest(x, y)` | Remove o ponto mais próximo das coordenadas informadas. |
+| `removeNearest(x, y)` | Remove o ponto mais próximo. |
 | `deleteById(id)` | Remove um ponto pelo identificador. |
-| `clear()` | Limpa os pontos do mapa. |
-| `undo()` | Desfaz uma alteração anterior. |
+| `clear()` | Limpa os pontos. |
+| `undo()` | Desfaz a alteração anterior. |
 | `setMode(mode)` | Atualiza o modo de operação. |
-| `setSeason(season)` | Define a temporada utilizada. |
+| `setSeason(season)` | Define a temporada. |
 | `setConfig(patch)` | Atualiza as configurações a partir de um conjunto parcial de alterações. |
 
-### Histórico de alterações
+## 7. Outros
 
-O hook mantém um histórico interno que permite desfazer alterações sem exigir que a página conheça os detalhes de implementação do reducer.
+| Hook | Arquivo | Responsabilidade |
+| --- | --- | --- |
+| `useFlashQA()` | `features/flashqa/hooks/useFlashQA.ts` | Estado do Recall (tema, cartas, progresso). |
+| `useMultiTimer()` | `features/timers/hooks/useMultiTimer.ts` | Cronômetros e grupos do MultiTimer. |
+| `useWakeLock()` | `features/timers/hooks/useWakeLock.ts` | Mantém a tela acesa durante um cronômetro. |
+| `useEnsureActiveOrganization()` | `features/stagebook/hooks/use-ensure-active-org.ts` | Mantém a organização ativa do Clerk igual à equipe do cookie `stagebook_team_id`. |
 
-Essa separação concentra o gerenciamento do estado no hook e simplifica sua integração com os componentes da interface.
-
-## 5. Organização do código
-
-A lógica reutilizável está distribuída entre diretórios com responsabilidades distintas.
+## 8. Organização do código
 
 | Diretório | Responsabilidade |
 | --- | --- |
-| [`app/`](https://github.com/ohthias/roboStage/tree/main/app) | Rotas, layouts, ações e componentes específicos das páginas. |
-| [`app/context/`](https://github.com/ohthias/roboStage/tree/main/app/context) | Contextos React compartilhados pela aplicação. |
-| [`hooks/`](https://github.com/ohthias/roboStage/tree/main/hooks) | Hooks reutilizáveis para gerenciamento de estado, dados e cálculos. |
-| [`types/`](https://github.com/ohthias/roboStage/tree/main/types) | Tipos compartilhados entre módulos. |
-| [`utils/`](https://github.com/ohthias/roboStage/tree/main/utils) | Regras de negócio e funções reutilizáveis organizadas por domínio. |
+| [`components/providers/`](https://github.com/ohthias/roboStage/tree/main/components/providers) | Providers globais (`AppProviders`). |
+| [`components/stage/`](https://github.com/ohthias/roboStage/tree/main/components/stage) | Stage UI, incluindo modo leve e motion. |
+| [`lib/hooks/`](https://github.com/ohthias/roboStage/tree/main/lib/hooks) | Hooks genéricos, sem regra de nenhuma funcionalidade. |
+| [`features/`](https://github.com/ohthias/roboStage/tree/main/features) | Hooks de cada funcionalidade, em `hooks/`. |
 
-## 6. Documentação relacionada
+## 9. Documentação relacionada
 
-- [Páginas e rotas](pages.md) — catálogo de páginas e caminhos da aplicação.
-- [Referência de APIs](API.md) — documentação dos endpoints utilizados pelo sistema.
-- [Utilitários e regras de negócio](UTILS.md) — funções compartilhadas e lógica de domínio.
+- [Páginas e rotas](paginas.md) — catálogo de páginas e caminhos da aplicação.
+- [Referência de APIs](apis.md) — endpoints HTTP.
+- [Utilitários e regras de negócio](utilitarios.md) — funções compartilhadas e lógica de domínio.
