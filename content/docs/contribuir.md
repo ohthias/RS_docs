@@ -23,7 +23,7 @@ O guia completo está no [CONTRIBUTING.md](https://github.com/ohthias/roboStage/
    git checkout -b feat/labtest-filtros
    ```
 
-3. Faça a mudança e rode a build e os testes:
+3. Faça a mudança seguindo a organização por funcionalidade (rotas finas em `app/`, o resto em `features/<funcionalidade>/`, UI genérica na Stage UI; veja [Estrutura do projeto](comecar/estrutura.md)) e rode a build e os testes:
 
    ```bash
    npm run build
@@ -67,6 +67,9 @@ git commit -m "feat: adiciona filtro ao LabTest"
 
 - [ ] `npm run build` passa.
 - [ ] `npm test` passa e cobre a regra nova, se ela for de dados, escopo ou permissão.
+- [ ] Página nova registrada na lista única de rotas (`features/leagues/shared/lib/routes.ts`), com guarda de rota quando não existe em todas as ligas. O `tests/routes.test.ts` acusa o que faltar.
+- [ ] Efeitos visuais caros desligados no modo leve (`perf-lite:` ou `useLowPower()`), e links de páginas longas com `StageLink`.
+- [ ] Imagens novas em `public/` referenciadas com `asset()`, depois de `npm run data:assets`.
 - [ ] Mudanças de interface testadas em desktop, tablet e celular, incluindo estados de carregamento, vazio e erro.
 - [ ] Mudanças de banco incluem o schema **e** a migração (veja [Banco de dados](banco-de-dados.md)).
 - [ ] Nenhum `.env`, chave ou dado real de usuário no commit.

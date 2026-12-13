@@ -13,16 +13,37 @@ Uma versão da documentação descreve a versão de mesmo número da plataforma.
 
 ## Não lançado
 
+---
+
+## 2026.10 — 2026-12-12
+
+Documenta o RoboStage **2026.10**, que reorganizou o código por funcionalidade e levou a Stage UI ao site inteiro. Inclui também o que chegou nas versões 2026.8 e 2026.9 da plataforma.
+
 ### Adicionado
 
-- Página **Arquitetura das rotas**: arquivos especiais, grupos, segmentos dinâmicos, rotas de competição, Dashboard, APIs, acesso e passo a passo para criar rotas.
-- Página **Tipagem**: configuração do TypeScript, tipos do Drizzle, pasta `types/`, padrões (uniões discriminadas, `as const`, `satisfies`, type guards) e validação de entrada.
-- Página **Competições**: o que FLL, Future Edition e OBR oferecem, temporadas, pontuação do Resgate e recursos por liga.
-- **Utilitários** ampliado com OBR, dados estáticos, caderno do robô, ArenaBuilder, StageMap, ThinkLab, novos módulos do LabTest e do Stagebook.
+- Página **Arquitetura das rotas**: lista única de rotas (`features/leagues/shared/lib/routes.ts`), guardas de servidor (`competitionRouteLayout`, `leagueOnlyLayout`), 404 de verdade, páginas de erro, redirecionamentos e passo a passo para criar rotas.
+- Página **Tipagem**: configuração do TypeScript, tipos do Drizzle, tipos por funcionalidade, `types/` só global, padrões e validação de entrada (incluindo Zod).
+- Página **Competições**: FLL, Future Edition, **FTC** (BIOBUZZ, QuickScout, Award Explorer, Cycle Test) e OBR (Modalidade Teórica, .BUG, Artística), com recursos por liga.
+- **Funcionalidades:** painel por tipo de conta, Diário, Tags e metas, Legado e transferência, treinos e escala, ferramentas novas do QuickBrick, QuickScout, QuickDoc e ShowLive fora do painel.
+- **Banco de dados:** tabelas de histórico e lixeira, blocos sincronizados, Diário, Legado, treinos, fixados, atividade e QuickScout, e a lista de migrações até `0014`.
+- **APIs:** endpoints do QuickScout, `ftcDocs`, `obrDocs` e `POST /api/revalidate/news`.
+- **Instalação:** variáveis do QuickScout (`FTC_API_*`, `QUICKSCOUT_*`), `NEXT_PUBLIC_SHOWLIVE_URL`, `npm run data:assets` e o session token do Clerk.
+- **Arquitetura:** Stage UI e modo leve, integração com a FIRST FTC Events API.
 
 ### Alterado
 
+- Todos os caminhos de arquivo seguem a nova organização: `features/<funcionalidade>/`, `lib/`, `components/stage/`, `components/layout/`, `components/providers/` e `data/`. As referências a `utils/`, `hooks/`, `app/context/`, `components/UI/` e `public/data/` saíram.
+- **Autenticação:** o proxy exige login só em `/dashboard` e nas APIs privadas; onboarding conferido no banco; cargos do Clerk com prioridade para o convite; trava de 48 h do tipo de conta; novas capacidades `session.run`, `session.delete.any` e `roster.manage`.
+- **Páginas e rotas** reescrita a partir das 106 páginas da 2026.10.
+- **Contextos e hooks** e **Utilitários** reescritas para os novos módulos.
+- Versão do site: `v2026.10`.
+
 ### Corrigido
+
+- **APIs** documentava `GET`/`POST /api/labtest`, que não existe: o LabTest usa Server Actions.
+- **APIs** dizia que as rotas `/api/data/*` exigiam sessão. Elas são públicas.
+- **Páginas e rotas** listava `/dashboard/projects`, `/dashboard/team/{id}/settings/advanced` e `/dashboard/labtest/analytics`, que não existem.
+- Links internos da Visão geral e de Contextos e hooks que usavam nomes de arquivos antigos.
 
 ---
 

@@ -15,7 +15,10 @@ O **RoboStage** é uma plataforma web de código aberto voltada à organização
 
 O projeto integra ferramentas de planejamento estratégico, documentação técnica, testes de robôs, análise de dados, gestão de tarefas e preparação para competições em um único ecossistema.
 
-Seu desenvolvimento é orientado principalmente às necessidades de equipes participantes da **FIRST® LEGO® League Challenge (FLLC)**, com uma arquitetura que permite a evolução contínua de ferramentas e integrações.
+A versão atual atende três competições: a **FIRST® LEGO® League (FLL)**, com Challenge, Explore e Future Edition, a **FIRST® Tech Challenge (FTC)** e a **Olimpíada Brasileira de Robótica (OBR)**. A arquitetura de ligas permite adicionar outras.
+
+> [!NOTE]
+> Esta documentação descreve o RoboStage **v2026.10**. Essa versão reorganizou o código por funcionalidade (`app/` só com rotas e `features/` com o resto) e levou a Stage UI ao site inteiro. Caminhos de arquivos de versões anteriores (`utils/`, `hooks/`, `components/UI/`, `public/data/`) não existem mais.
 
 Esta documentação descreve como o projeto é organizado, como seus componentes funcionam e como desenvolver, integrar ou contribuir com novas funcionalidades.
 
@@ -23,14 +26,16 @@ Esta documentação descreve como o projeto é organizado, como seus componentes
 
 | Documentação | Descrição |
 | --- | --- |
-| [Arquitetura](architecture.md) | Organização da aplicação, componentes e fluxo de dados. |
-| [Funcionalidades](features.md) | Visão técnica dos módulos e seus recursos. |
-| [Referência das APIs](API.md) | Endpoints, parâmetros, respostas e códigos de erro. |
-| [Banco de dados](database.md) | Modelagem, tabelas, relacionamentos e migrações. |
-| [Autenticação e autorização](authentication.md) | Autenticação, permissões e controle de acesso. |
-| [Instalação e configuração](development/setup.md) | Ambiente local, dependências e variáveis de ambiente. |
-| [Estrutura do projeto](development/project-structure.md) | Diretórios, responsabilidades e convenções. |
-| [Contribuição](https://github.com/ohthias/roboStage/blob/main/.github/CONTRIBUTING.md) | Fluxo de contribuição, issues e pull requests. |
+| [Instalação e configuração](comecar/instalacao.md) | Ambiente local, dependências e variáveis de ambiente. |
+| [Estrutura do projeto](comecar/estrutura.md) | Diretórios, responsabilidades e convenções. |
+| [Arquitetura](arquitetura.md) | Organização por funcionalidade, Stage UI e fluxo de dados. |
+| [Arquitetura das rotas](rotas.md) | Lista única de rotas, guardas, 404 e acesso. |
+| [Autenticação e permissões](autenticacao.md) | Clerk, proxy, escopos e cargos de equipe. |
+| [Banco de dados](banco-de-dados.md) | Modelagem, tabelas, relacionamentos e migrações. |
+| [Funcionalidades](funcionalidades.md) | Visão técnica dos módulos e seus recursos. |
+| [Competições](competicoes.md) | O que a FLL, a FTC e a OBR oferecem. |
+| [Referência das APIs](referencia/apis.md) | Endpoints, parâmetros, respostas e códigos de erro. |
+| [Contribuição](contribuir.md) | Fluxo de contribuição, issues e pull requests. |
 | [Changelog](https://github.com/ohthias/roboStage/blob/main/.github/CHANGELOG.md) | Histórico de alterações. |
 
 ---
@@ -41,15 +46,15 @@ O RoboStage é composto por módulos especializados que atendem diferentes etapa
 
 ### Stagebook
 
-Ambiente de organização e documentação. Centraliza documentos, pastas, tags, ideias, aprendizados e informações compartilhadas entre os integrantes da equipe.
+Ambiente de organização e documentação. Centraliza documentos, pastas, tags e metas, Diário, Legado e informações compartilhadas entre os integrantes da equipe. A página pública do Stagebook se chama **Engrena** (`/engrena`).
 
 ### QuickBrick Studio
 
-Ferramentas para planejamento estratégico, análise de missões, organização de runs e preparação de estratégias para o robô.
+Ferramentas para planejamento estratégico, análise de missões, organização de runs e preparação do robô. Cada liga tem as suas: Criador de Arenas, Design de palcos, Criador de cenas, Simulador de engrenagens e ReflectLab na OBR; Na Mão, Estratégia da Aliança e DebugDeck na FTC; Sharks Simulator, Mapa de calor e Estratégia na FLL.
 
 ### LabTest
 
-Ambiente de experimentação e registro de testes. Permite configurar execuções, armazenar resultados e analisar o desempenho e a consistência do robô.
+Ambiente de experimentação e registro de testes. Permite configurar execuções, armazenar resultados, coletar telemetria ao vivo com o Anatix e analisar o desempenho e a consistência do robô. Os testes podem ser concluídos e reabertos.
 
 ### ThinkLab
 
@@ -59,11 +64,15 @@ Ferramentas para estruturar processos de pesquisa e desenvolvimento, incluindo o
 
 Recursos de organização do trabalho, acompanhamento de tarefas, distribuição de responsabilidades e planejamento de eventos da equipe.
 
-### ShowLive e ferramentas complementares
+### Ferramentas das ligas
 
-O ecossistema também reúne ferramentas voltadas à gestão de eventos, cronômetros, revisão de conteúdo e simulação de estratégias.
+QuickScout (scouting da FTC com a FIRST FTC Events API), Award Explorer, QuickDoc, Cycle Test, MultiTimer, Modalidade Teórica e jornadas .BUG da OBR, timers, Recall e checklists.
 
-Consulte a [documentação das funcionalidades](features.md) para obter detalhes sobre cada módulo.
+### ShowLive
+
+Gestão de eventos e torneios, num app próprio que usa a mesma conta do RoboStage.
+
+Consulte a [documentação das funcionalidades](funcionalidades.md) para obter detalhes sobre cada módulo.
 
 ---
 
@@ -77,16 +86,21 @@ O RoboStage utiliza uma stack moderna de desenvolvimento web, com organização 
 | React 19 | Construção de interfaces por componentes. |
 | TypeScript | Tipagem estática e segurança durante o desenvolvimento. |
 | Tailwind CSS 4 | Estilização e composição de interfaces. |
-| daisyUI | Componentes e temas visuais. |
-| Drizzle ORM | Acesso tipado ao banco de dados. |
-| Clerk | Autenticação e recursos relacionados à identidade. |
+| Stage UI | Biblioteca de componentes própria (`components/stage/`), com modo leve. |
+| daisyUI | Temas e componentes legados. |
+| Drizzle ORM + Neon | Acesso tipado ao PostgreSQL. |
+| Clerk | Autenticação, organizações e identidade. |
+| Lexical | Editor do Stagebook. |
 | Recharts | Visualização de dados e gráficos. |
-| Framer Motion | Animações de interface. |
-| Lenis | Comportamento de rolagem. |
+| three.js + React Three Fiber | Cenas 3D (Simulador de engrenagens, Design de palcos). |
+| MapLibre GL | Radar de eventos do QuickScout. |
+| Zod | Validação de dados importados. |
+| Framer Motion e Lenis | Animações e rolagem. |
+| Vitest + PGlite | Testes, incluindo rotas, sitemap e links internos. |
 
-A arquitetura separa responsabilidades de interface, lógica de aplicação, persistência de dados e utilitários compartilhados.
+A arquitetura separa as rotas (`app/`), as funcionalidades (`features/`), a interface genérica (`components/stage/`), o código transversal (`lib/`) e a persistência (`db/`).
 
-Para entender a organização real dos módulos, os fluxos de execução e as integrações, consulte a [documentação da arquitetura](architecture.md).
+Para entender a organização real dos módulos, os fluxos de execução e as integrações, consulte a [documentação da arquitetura](arquitetura.md).
 
 ---
 
@@ -105,7 +119,7 @@ A referência técnica deve documentar, para cada endpoint:
 
 A documentação das APIs deve refletir a implementação real do projeto, incluindo as regras de validação, autorização e persistência.
 
-**Consulte:** [Referência das APIs](API.md).
+**Consulte:** [Referência das APIs](referencia/apis.md).
 
 ---
 
@@ -119,7 +133,7 @@ O desenvolvimento do RoboStage segue o fluxo habitual de um projeto colaborativo
 4. **Integrações:** serviços externos e fontes de dados utilizadas pelos módulos.
 5. **Entrega:** alterações versionadas, revisão por pull request e publicação de versões.
 
-Os detalhes de cada camada, bem como os padrões e as convenções efetivamente utilizados, devem ser consultados na [documentação da arquitetura](architecture.md) e no [guia de desenvolvimento](development/setup.md).
+Os detalhes de cada camada, bem como os padrões e as convenções efetivamente utilizados, devem ser consultados na [documentação da arquitetura](arquitetura.md) e em [Instalação e configuração](comecar/instalacao.md).
 
 ---
 
@@ -133,9 +147,10 @@ cd roboStage
 npm install
 ```
 
-Em seguida, configure as variáveis de ambiente exigidas pelo projeto e execute os scripts disponíveis no `package.json`.
+Em seguida, configure as variáveis de ambiente, aplique as migrações e inicie o servidor:
 
 ```bash
+npm run db:migrate
 npm run dev
 ```
 
@@ -143,7 +158,7 @@ Por padrão, aplicações Next.js iniciadas por esse comando ficam disponíveis 
 
 > **Importante:** `npm install` e `npm run dev` são os passos iniciais. A configuração de autenticação, banco de dados e outros serviços depende das variáveis e dos recursos exigidos pela versão atual do projeto.
 
-Consulte [Instalação e configuração](development/setup.md) antes de iniciar o ambiente completo.
+Consulte [Instalação e configuração](comecar/instalacao.md) antes de iniciar o ambiente completo.
 
 ---
 
